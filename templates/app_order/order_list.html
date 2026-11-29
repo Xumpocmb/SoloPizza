@@ -63,7 +63,9 @@
                         <div class="order-card__id">
                             <h2 class="order-card__number">#{{ order.print_number }}</h2>
                             <span class="order-card__date">{{ order.created_at|date:'d.m.Y H:i' }}</span>
-                            <span class="order-status order-status--{{ order.status }}">{{ order.get_status_display }}</span>
+                            {% if not request.user.is_staff %}
+                                <span class="order-status order-status--{{ order.status }}">{{ order.get_status_display }}</span>
+                            {% endif %}
                         </div>
                         {% if request.user.is_staff %}
                             <form method="post" action="{% url 'app_order:update_order_status' order.id %}" class="order-card__status-form status-form">
@@ -144,23 +146,26 @@
 
                     <div class="order-card__actions">
                         <a href="{% url 'app_order:order_detail' order.id %}"
-                           class="order-card__action order-card__action--primary"
-                           title="{% trans 'Просмотреть' %}">
+                           class="order-card__action order-card__action--primary order-card__action--icon"
+                           title="{% trans 'Просмотреть' %}"
+                           aria-label="{% trans 'Подробнее' %}">
                             <i class="fas fa-eye"></i>
                             <span>{% trans "Подробнее" %}</span>
                         </a>
                         {% if request.user.is_staff or request.user.is_superuser %}
                             <a href="{% url 'app_order:print_non_fastfood_check' order.id %}"
                                target="_blank"
-                               class="order-card__action"
-                               title="{% trans 'Скачать чек' %}">
+                               class="order-card__action order-card__action--icon"
+                               title="{% trans 'Скачать чек' %}"
+                               aria-label="{% trans 'Скачать чек' %}">
                                 <i class="fas fa-file-pdf"></i>
                                 <span>{% trans "Чек" %}</span>
                             </a>
                             <a href="{% url 'app_order:print_fastfood_check' order.id %}"
                                target="_blank"
-                               class="order-card__action"
-                               title="{% trans 'Скачать чек фастфуда, соусов и бургеров' %}">
+                               class="order-card__action order-card__action--icon"
+                               title="{% trans 'Скачать чек фастфуда, соусов и бургеров' %}"
+                               aria-label="{% trans 'Скачать чек фастфуда, соусов и бургеров' %}">
                                 <i class="fas fa-file-pdf"></i>
                                 <span>{% trans "Фастфуд" %}</span>
                             </a>

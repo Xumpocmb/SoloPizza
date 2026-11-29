@@ -10933,29 +10933,30 @@ body.params-modal-active {
 }
 
 .s-legal.s-order-list .orders-block {
-    padding: clamp(16px, 2.5vw, 24px);
+    padding: clamp(12px, 1.6vw, 18px);
     overflow: visible;
 }
 
 .s-legal.s-order-list .orders-list {
     display: flex;
     flex-direction: column;
-    gap: 14px;
+    gap: 8px;
 }
 
 .s-legal.s-order-list .order-card {
     --order-status-color: var(--accent-color);
     --order-status-bg: var(--accent-color-rgba);
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-    padding: 18px 20px;
+    display: grid;
+    grid-template-columns: minmax(210px, 0.9fr) minmax(0, 2.6fr) auto;
+    align-items: center;
+    gap: 10px 16px;
+    padding: 10px 14px;
     border: 1px solid var(--divider-color);
-    border-left: 4px solid var(--order-status-color);
+    border-left: 3px solid var(--order-status-color);
     border-radius: var(--legal-radius-sm);
     background: var(--card-bg);
-    box-shadow: 0 6px 18px rgba(15, 40, 25, 0.05);
-    transition: box-shadow 0.2s, transform 0.2s;
+    box-shadow: 0 4px 12px rgba(15, 40, 25, 0.05);
+    transition: box-shadow 0.2s;
 }
 
 .s-legal.s-order-list .order-card:hover {
@@ -10996,23 +10997,23 @@ body.params-modal-active {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    justify-content: space-between;
-    gap: 10px 16px;
-    padding-bottom: 14px;
-    border-bottom: 1px solid var(--divider-color);
+    gap: 6px 10px;
+    min-width: 0;
+    padding: 0;
+    border: 0;
 }
 
 .s-legal.s-order-list .order-card__id {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
-    gap: 8px 12px;
+    align-items: baseline;
+    gap: 4px 8px;
     min-width: 0;
 }
 
 .s-legal.s-order-list .order-card__number {
     margin: 0;
-    font-size: 1.25rem;
+    font-size: 1.05rem;
     font-weight: 700;
     letter-spacing: -0.02em;
     color: var(--text-color);
@@ -11020,70 +11021,88 @@ body.params-modal-active {
 
 .s-legal.s-order-list .order-card__date {
     color: var(--text-muted);
-    font-size: 0.85rem;
+    font-size: 0.78rem;
+    white-space: nowrap;
 }
 
 .s-legal.s-order-list .order-status {
     display: inline-flex;
     align-items: center;
-    padding: 5px 12px;
+    padding: 3px 10px;
     border-radius: 999px;
     background: var(--order-status-bg);
     color: var(--order-status-color);
-    font-size: 0.82rem;
+    font-size: 0.75rem;
     font-weight: 700;
     white-space: nowrap;
 }
 
 .s-legal.s-order-list .order-card__status-form {
     flex: 0 0 auto;
-    width: 168px;
+    width: 150px;
     max-width: 100%;
     margin: 0;
 }
 
 .s-legal.s-order-list .order-card__status-form .status-select {
     width: 100%;
-    height: 40px;
-    padding: 0 30px 0 12px;
+    height: 34px;
+    padding: 0 26px 0 10px;
     border: 1px solid var(--order-status-color);
-    border-radius: 10px;
+    border-radius: 8px;
     background-color: var(--card-bg);
     color: var(--order-status-color);
-    font-size: 0.9rem;
+    font-size: 0.82rem;
     font-weight: 600;
 }
 
 .s-legal.s-order-list .order-card__body {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 14px 20px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 14px;
+    min-width: 0;
 }
 
 .s-legal.s-order-list .order-card__field {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 5px;
     min-width: 0;
+    max-width: 100%;
+}
+
+.s-legal.s-order-list .order-card__field + .order-card__field:not(.order-card__field--branch)::before {
+    content: '';
+    align-self: center;
+    width: 1px;
+    height: 12px;
+    margin-right: 4px;
+    background: var(--divider-color);
 }
 
 .s-legal.s-order-list .order-card__field--branch {
-    grid-column: span 2;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
 }
 
 .s-legal.s-order-list .order-card__label {
-    display: block;
-    margin-bottom: 4px;
+    margin: 0;
     color: var(--text-muted);
-    font-size: 0.75rem;
+    font-size: 0.7rem;
     font-weight: 700;
-    letter-spacing: 0.04em;
+    letter-spacing: 0.03em;
     text-transform: uppercase;
+    white-space: nowrap;
 }
 
 .s-legal.s-order-list .order-card__value {
-    display: block;
+    display: inline;
     min-width: 0;
     color: var(--text-color);
-    font-size: 0.96rem;
-    line-height: 1.45;
+    font-size: 0.86rem;
+    line-height: 1.35;
     overflow-wrap: anywhere;
 }
 
@@ -11102,10 +11121,10 @@ body.params-modal-active {
 
 .s-legal.s-order-list .order-card__field .order-branch-selector {
     width: 100%;
-    margin-top: 10px;
-    padding: 10px;
+    margin-top: 4px;
+    padding: 8px;
     border: 1px solid var(--divider-color);
-    border-radius: 10px;
+    border-radius: 8px;
     background: var(--hover-bg);
 }
 
@@ -11117,11 +11136,11 @@ body.params-modal-active {
 }
 
 .s-legal.s-order-list .order-card__field .order-branch-selector .branch-select {
-    flex: 1 1 180px;
+    flex: 1 1 160px;
     width: auto;
-    height: 40px;
+    height: 34px;
     margin: 0;
-    font-size: 1rem;
+    font-size: 0.9rem;
 }
 
 .s-legal.s-order-list .order-card__field .branch-selector-buttons {
@@ -11131,32 +11150,47 @@ body.params-modal-active {
 }
 
 .s-legal.s-order-list .order-card__field .branch-selector-buttons button {
-    min-height: 36px;
+    min-height: 34px;
 }
 
 .s-legal.s-order-list .order-card__actions {
     display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    padding-top: 14px;
-    border-top: 1px solid var(--divider-color);
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 6px;
+    padding: 0;
+    border: 0;
 }
 
 .s-legal.s-order-list .order-card__action {
+    position: relative;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 8px;
-    min-height: 40px;
-    padding: 8px 14px;
+    gap: 0;
+    width: 34px;
+    min-height: 34px;
+    padding: 6px;
     border: 1px solid var(--divider-color);
-    border-radius: 10px;
+    border-radius: 8px;
     background: var(--card-bg);
     color: var(--text-color);
     font-size: 0.9rem;
     font-weight: 600;
     text-decoration: none;
     transition: background-color 0.2s, border-color 0.2s, color 0.2s;
+}
+
+.s-legal.s-order-list .order-card__action--icon span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
 }
 
 .s-legal.s-order-list .order-card__action:hover {
@@ -11203,19 +11237,39 @@ body.params-modal-active {
         grid-template-columns: 1fr;
     }
 
-    .s-legal.s-order-list .order-card__body {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
+    .s-legal.s-order-list .order-card {
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 8px 12px;
     }
 
-    .s-legal.s-order-list .order-card__field--branch {
-        grid-column: span 2;
+    .s-legal.s-order-list .order-card__head {
+        grid-column: 1;
+        grid-row: 1;
+    }
+
+    .s-legal.s-order-list .order-card__body {
+        grid-column: 1;
+        grid-row: 2;
+    }
+
+    .s-legal.s-order-list .order-card__actions {
+        grid-column: 2;
+        grid-row: 1 / span 2;
     }
 }
 
 @media (max-width: 560px) {
     .s-legal.s-order-list .order-card {
-        gap: 12px;
-        padding: 16px;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 8px;
+        padding: 10px 12px;
+    }
+
+    .s-legal.s-order-list .order-card__head,
+    .s-legal.s-order-list .order-card__body,
+    .s-legal.s-order-list .order-card__actions {
+        grid-column: 1;
+        grid-row: auto;
     }
 
     .s-legal.s-order-list .order-card__head {
@@ -11227,21 +11281,12 @@ body.params-modal-active {
     }
 
     .s-legal.s-order-list .order-card__body {
-        grid-template-columns: 1fr;
-        gap: 12px;
-    }
-
-    .s-legal.s-order-list .order-card__field--branch {
-        grid-column: auto;
+        gap: 4px 10px;
     }
 
     .s-legal.s-order-list .order-card__actions {
-        flex-direction: column;
-    }
-
-    .s-legal.s-order-list .order-card__action {
-        width: 100%;
-        min-height: 44px;
+        justify-content: flex-start;
+        flex-wrap: wrap;
     }
 
     .s-legal.s-order-list .page-link {
