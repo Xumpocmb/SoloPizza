@@ -1,5 +1,5 @@
-{% extends 'base.html' %}
-{% load static %}
+{% extends 'app_home/legal_base.html' %}
+{% load static i18n %}
 
 {% block title %}{{ title }}{% endblock %}
 {% block meta_description %}{{ item.name }} в Барановичах - {{ item.description|default:"Вкусное блюдо от Solo Pizza" }}. Закажите онлайн с доставкой по городу!{% endblock %}
@@ -12,7 +12,7 @@
   "@context": "http://schema.org",
   "@type": "Product",
   "name": "{{ item.name }}",
- "description": "{{ item.description|default:"Вкусное блюдо от Solo Pizza" }}",
+  "description": "{{ item.description|default:"Вкусное блюдо от Solo Pizza" }}",
   "image": "{% if item.image %}{{ item.image.url }}{% else %}{% static 'img/No-Image-Placeholder.svg' %}{% endif %}",
   "offers": {
     "@type": "Offer",
@@ -33,188 +33,199 @@
 </script>
 {% endblock %}
 
+{% block body_class %}s-legal s-item catalog-page{% endblock %}
 
-{% block body_class %}s-item{% endblock %}
+{% block eyebrow %}
+<p class="legal-header__eyebrow">
+    <i class="fas fa-pizza-slice" aria-hidden="true"></i>
+    {% trans "Меню Solo Pizza" %}
+</p>
+{% endblock %}
 
-{% block main %}
-    <main class="item-page">
-        <div class="breadcrumbs">
-            {% for crumb in breadcrumbs %}
-                <a href="{{ crumb.url }}" class="breadcrumb-link">{{ crumb.title }}</a>
-                {% if not forloop.last %}
-                    <span class="breadcrumb-separator"> &gt; </span>
+{% block page_title %}{{ item.name }} в Барановичах{% endblock %}
+
+{% block header_meta %}<p class="legal-header__meta">{% trans "Закажите с доставкой от Solo Pizza" %}</p>{% endblock %}
+
+{% block lead %}
+<p class="legal-lead">
+    {% if item.description %}{{ item.description }}{% else %}{% trans "Описание товара скоро появится." %}{% endif %}
+</p>
+{% endblock %}
+
+{% block content %}
+<div class="legal-blocks">
+    <section class="item">
+        <div class="item_container">
+            {% if not user.is_staff and not user.is_superuser %}
+            <div class="item-image">
+                {% if item.image %}
+                    <img src="{{ item.image.url }}" alt="{{ item.name }}" class="item-image-border">
+                {% else %}
+                    <img src="{% static 'img/No-Image-Placeholder.svg' %}" alt="{{ item.name }}" class="item-image-border">
                 {% endif %}
-            {% endfor %}
-        </div>
+            </div>
+            {% endif %}
 
-        <section class="item">
-            <div class="item_container">
-                {% if not user.is_staff and not user.is_superuser %}
-                <div class="item-image">
-                    {% if item.image %}
-                        <img src="{{ item.image.url }}" alt="{{ item.name }}" class="item-image-border">
+            <div class="item-info">
+                <!-- Цена -->
+                <div class="item-price" id="item-price">
+                    {% if min_price %}
+                        <span>{% trans "Цена" %}: {{ min_price }} <span class="nbrb-icon">BYN</span></span>
                     {% else %}
-                        <img src="{% static 'img/No-Image-Placeholder.svg' %}" alt="{{ item.name }}" class="item-image-border">
+                        <span>{% trans "Цена не указана" %}</span>
                     {% endif %}
                 </div>
-                {% endif %}
 
-                <div class="item-info">
-                    <h1>{{ item.name }} в Барановичах<br><span class="delivery-text">Закажите с доставкой от Solo Pizza</span></h1>
-                    <p class="item-description">{{ item.description }}</p>
-
-                    <!-- Цена -->
-                    <div class="item-price" id="item-price">
-                        {% if min_price %}
-                            <span>Цена: {{ min_price }} <span class="nbrb-icon">BYN</span></span>
-                        {% else %}
-                            <span>Цена не указана</span>
-                        {% endif %}
+                <!-- Размеры -->
+                <div class="form-group size-selector">
+                    <h3>{% trans "Выберите размер:" %}</h3>
+                    <div class="size-options">
+                        {% for variant in variants %}
+                            <button type="button"
+                                    class="size-option {% if selected_variant and selected_variant.id == variant.id %}selected{% endif %}"
+                                    data-variant-id="{{ variant.id }}">
+                                {% if item.category.name == 'Пицца' or item.category.name == 'Кальцоне' and variant.size %}
+                                    {{ variant.size.name }}
+                                {% elif variant.value %}
+                                    {{ variant.value }} {{ variant.get_unit_display }}
+                                {% endif %}
+                            </button>
+                        {% empty %}
+                            <span>{% trans "Размеры не доступны" %}</span>
+                        {% endfor %}
                     </div>
-
-                    <!-- Размеры -->
-                    <div class="form-group size-selector">
-                        <h3>Выберите размер:</h3>
-                        <div class="size-options">
-                            {% for variant in variants %}
-                                <button type="button" 
-                                        class="size-option {% if selected_variant and selected_variant.id == variant.id %}selected{% endif %}"
-                                        data-variant-id="{{ variant.id }}">
-                                    {% if item.category.name == 'Пицца' or item.category.name == 'Кальцоне' and variant.size %}
-                                        {{ variant.size.name }}
-                                    {% elif variant.value %}
-                                        {{ variant.value }} {{ variant.get_unit_display }}
-                                    {% endif %}
-                                </button>
-                            {% empty %}
-                                <span>Размеры не доступны</span>
-                            {% endfor %}
-                        </div>
-                    </div>
-
-                    <form method="POST" action="{% url 'app_cart:add_to_cart' item.slug %}" class="add-to-cart-form" id="add-to-cart-form">
-                        {% csrf_token %}
-
-                        <!-- Размер -->
-                        <input type="hidden" name="variant_id" id="variant_id" value="{{ selected_variant.id }}">
-
-                        <!-- Количество -->
-                        <div class="form-group">
-                            <label for="quantity">Количество:</label>
-                            <input type="number" id="quantity" name="quantity" value="1" min="1" max="10">
-                        </div>
-
-                        <!-- Соус -->
-                        {% if item.has_base_sauce %}
-                        <div class="form-group option-selector{% if not sauces %} hidden{% endif %}" id="sauce-selector">
-                            <h3>Выберите соус (один вариант):</h3>
-                            <ul class="custom-radio-list" id="sauce-list">
-                                {% for sauce in sauces %}
-                                    <li>
-                                        <label class="custom-radio">
-                                            <input type="radio" name="sauce_id" value="{{ sauce.id }}"
-                                                   {% if forloop.first %}checked{% endif %}
-                                                   style="display: none;">
-                                            <span class="radio-button"></span>
-                                            {{ sauce.name }}
-                                        </label>
-                                    </li>
-                                {% empty %}
-                                    <li>Соусы не доступны</li>
-                                {% endfor %}
-                            </ul>
-                        </div>
-                        {% endif %}
-
-                        <!-- Борты -->
-                        <div class="form-group board-selector{% if not boards %} hidden{% endif %}" id="board-selector">
-                            <h3>Выберите борт:</h3>
-
-                            <div class="board-pair">
-                                <label for="board1">Первый борт:</label>
-                                <select name="board1_id" id="board1" class="custom-select nbrb-sign">
-                                    <option value="">Не выбран</option>
-                                    {% for board in boards %}
-                                        <option value="{{ board.id }}">
-                                            {{ board.board.name }} (+{{ board.price }} &#xE901;)
-                                        </option>
-                                    {% endfor %}
-                                </select>
-                            </div>
-
-                            <div class="board-pair">
-                                <label for="board2">Второй борт:</label>
-                                <select name="board2_id" id="board2" class="custom-select nbrb-sign">
-                                    <option value="">Не выбран</option>
-                                    {% for board in boards %}
-                                        <option value="{{ board.id }}">
-                                            {{ board.board.name }} (+{{ board.price }} &#xE901;)
-                                        </option>
-                                    {% endfor %}
-                                </select>
-                            </div>
-                        </div>
-
-                        <!-- Добавки -->
-                        <div class="form-group option-selector{% if not addons %} hidden{% endif %}" id="addon-selector">
-                            <h3>Добавки (можно выбрать несколько):</h3>
-                            <ul class="custom-checkbox-list" id="addon-list">
-                                {% for addon in addons %}
-                                    <li>
-                                        <label class="custom-checkbox">
-                                            <input type="checkbox" name="addons" value="{{ addon.id }}"
-                                                   style="display: none;">
-                                            <span class="checkbox-icon"></span>
-                                            {{ addon.addon.name }} (+{{ addon.price }} <span class="nbrb-icon">BYN</span>)
-                                        </label>
-                                    </li>
-                                {% empty %}
-                                    <li>Добавки не доступны</li>
-                                {% endfor %}
-                            </ul>
-                        </div>
-
-                        <!-- Напитки для комбо -->
-                        {% if item.has_drink %}
-                        <div class="form-group option-selector{% if not drinks %} hidden{% endif %}" id="drink-selector">
-                            <h3>Выберите напиток (один вариант):</h3>
-                            <ul class="custom-radio-list" id="drink-list">
-                                {% for drink in drinks %}
-                                    <li>
-                                        <label class="custom-radio">
-                                            <input type="radio" name="drink" value="{{ drink.name }}"
-                                                   {% if forloop.first %}checked{% endif %}
-                                                   style="display: none;">
-                                            <span class="radio-button"></span>
-                                            {{ drink.name }}
-                                        </label>
-                                    </li>
-                                {% empty %}
-                                    <li>Напитки не доступны</li>
-                                {% endfor %}
-                            </ul>
-                        </div>
-                        {% endif %}
-
-                        <!-- Кнопка добавления в заказ -->
-                        <button type="submit" class="order-link" id="add-to-cart-btn" onclick="changeButtonText()">Добавить в заказ</button>
-                        <script>
-                            function changeButtonText() {
-                                const button = document.getElementById('add-to-cart-btn');
-                                button.textContent = 'Добавляю в заказ...';
-                                form = document.getElementById('add-to-cart-form');
-                                setTimeout(() => {
-                                    form.submit();
-                                }, 2000);
-                            }
-                        </script>
-                    </form>
                 </div>
+
+                <form method="POST" action="{% url 'app_cart:add_to_cart' item.slug %}" class="add-to-cart-form" id="add-to-cart-form">
+                    {% csrf_token %}
+
+                    <!-- Размер -->
+                    <input type="hidden" name="variant_id" id="variant_id" value="{{ selected_variant.id }}">
+
+                    <!-- Количество -->
+                    <div class="form-group">
+                        <label for="quantity">{% trans "Количество:" %}</label>
+                        <input type="number" id="quantity" name="quantity" value="1" min="1" max="10">
+                    </div>
+
+                    <!-- Соус -->
+                    {% if item.has_base_sauce %}
+                    <div class="form-group option-selector{% if not sauces %} hidden{% endif %}" id="sauce-selector">
+                        <h3>{% trans "Выберите соус (один вариант):" %}</h3>
+                        <ul class="custom-radio-list" id="sauce-list">
+                            {% for sauce in sauces %}
+                                <li>
+                                    <label class="custom-radio">
+                                        <input type="radio" name="sauce_id" value="{{ sauce.id }}"
+                                               {% if forloop.first %}checked{% endif %}
+                                               style="display: none;">
+                                        <span class="radio-button"></span>
+                                        {{ sauce.name }}
+                                    </label>
+                                </li>
+                            {% empty %}
+                                <li>{% trans "Соусы не доступны" %}</li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                    {% endif %}
+
+                    <!-- Борты -->
+                    <div class="form-group board-selector{% if not boards %} hidden{% endif %}" id="board-selector">
+                        <h3>{% trans "Выберите борт:" %}</h3>
+
+                        <div class="board-pair">
+                            <label for="board1">{% trans "Первый борт:" %}</label>
+                            <select name="board1_id" id="board1" class="custom-select nbrb-sign">
+                                <option value="">{% trans "Не выбран" %}</option>
+                                {% for board in boards %}
+                                    <option value="{{ board.id }}">
+                                        {{ board.board.name }} (+{{ board.price }} &#xE901;)
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div class="board-pair">
+                            <label for="board2">{% trans "Второй борт:" %}</label>
+                            <select name="board2_id" id="board2" class="custom-select nbrb-sign">
+                                <option value="">{% trans "Не выбран" %}</option>
+                                {% for board in boards %}
+                                    <option value="{{ board.id }}">
+                                        {{ board.board.name }} (+{{ board.price }} &#xE901;)
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Добавки -->
+                    <div class="form-group option-selector{% if not addons %} hidden{% endif %}" id="addon-selector">
+                        <h3>{% trans "Добавки (можно выбрать несколько):" %}</h3>
+                        <ul class="custom-checkbox-list" id="addon-list">
+                            {% for addon in addons %}
+                                <li>
+                                    <label class="custom-checkbox">
+                                        <input type="checkbox" name="addons" value="{{ addon.id }}"
+                                               style="display: none;">
+                                        <span class="checkbox-icon"></span>
+                                        {{ addon.addon.name }} (+{{ addon.price }} <span class="nbrb-icon">BYN</span>)
+                                    </label>
+                                </li>
+                            {% empty %}
+                                <li>{% trans "Добавки не доступны" %}</li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+
+                    <!-- Напитки для комбо -->
+                    {% if item.has_drink %}
+                    <div class="form-group option-selector{% if not drinks %} hidden{% endif %}" id="drink-selector">
+                        <h3>{% trans "Выберите напиток (один вариант):" %}</h3>
+                        <ul class="custom-radio-list" id="drink-list">
+                            {% for drink in drinks %}
+                                <li>
+                                    <label class="custom-radio">
+                                        <input type="radio" name="drink" value="{{ drink.name }}"
+                                               {% if forloop.first %}checked{% endif %}
+                                               style="display: none;">
+                                        <span class="radio-button"></span>
+                                        {{ drink.name }}
+                                    </label>
+                                </li>
+                            {% empty %}
+                                <li>{% trans "Напитки не доступны" %}</li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                    {% endif %}
+
+                    <!-- Кнопка добавления в заказ -->
+                    <button type="submit" class="order-link" id="add-to-cart-btn" onclick="changeButtonText()">{% trans "Добавить в заказ" %}</button>
+                    <script>
+                        function changeButtonText() {
+                            const button = document.getElementById('add-to-cart-btn');
+                            button.textContent = '{% trans "Добавляю в заказ..." %}';
+                            form = document.getElementById('add-to-cart-form');
+                            setTimeout(() => {
+                                form.submit();
+                            }, 2000);
+                        }
+                    </script>
+                </form>
             </div>
+        </div>
+    </section>
+</div>
+{% endblock %}
 
-        </section>
-    </main>
+{% block footer_note %}{% trans "Выберите размер и добавьте товар в заказ." %}{% endblock %}
+{% block footer_actions %}
+<a href="{% url 'app_catalog:category_detail' item.category.slug %}" class="legal-footer__cta legal-footer__cta--secondary">{% trans "Вернуться к категории" %}</a>
+<a href="{% url 'app_home:home' %}" class="legal-footer__cta">{% trans "Заказать пиццу" %}</a>
+{% endblock %}
 
+{% block scripts %}
 <script>
 // Категория товара для проверки доступности бортов
 const itemCategory = '{{ item.category.name }}';
@@ -237,23 +248,23 @@ function changeSizeVariant(variantId) {
         submitBtn.disabled = true;
         submitBtn.classList.add('disabled');
     }
-    
+
     // 3) Отправляем AJAX запрос
     fetch(`/catalog/variant-data/${variantId}/`)
         .then(response => response.json())
         .then(data => {
             // Обновляем цену
             priceElement.innerHTML = `<span>Цена: ${data.price} <span class="nbrb-icon">BYN</span></span>`;
-            
+
             // Обновляем соусы
             updateSauces(data.sauces);
-            
+
             // Обновляем борты
             updateBoards(data.boards);
-            
+
             // Обновляем добавки
             updateAddons(data.addons);
-            
+
             // Обновляем напитки (для комбо)
             updateDrinks(data.drinks);
         })
@@ -418,10 +429,10 @@ document.addEventListener('DOMContentLoaded', function() {
         button.addEventListener('click', function() {
             // Убираем класс selected у всех кнопок
             sizeButtons.forEach(btn => btn.classList.remove('selected'));
-            
+
             // Добавляем класс selected к нажатой кнопке
             this.classList.add('selected');
-            
+
             // Получаем ID варианта и вызываем функцию изменения
             const variantId = this.getAttribute('data-variant-id');
             changeSizeVariant(variantId);
@@ -438,6 +449,4 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 });
 </script>
-
 {% endblock %}
-

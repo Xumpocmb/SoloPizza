@@ -2,12 +2,23 @@
 {% load i18n %}
 
 {% comment %}
-Общий каркас информационных страниц app_home: хлебные крошки, шапка,
-вводный текст, блоки-карточки и футер с действиями.
+Единый каркас страниц app_home (кроме главной).
 
-Дочерний шаблон заполняет блоки eyebrow, page_title, lead, content и
-page_footer, а мета-блоки (title, meta_description, og_description и т.д.)
-наследуются напрямую из base.html — SEO-разметка не меняется.
+DOM-порядок одинаков для всех страниц приложения:
+    main.legal-page > .legal-page__container
+        nav.legal-breadcrumbs
+        header.legal-header > .legal-header__title
+        .legal-lead
+        .legal-blocks
+        footer.legal-footer
+
+Дочерний шаблон заполняет блоки eyebrow, page_title, header_meta, lead,
+content и page_footer. Мета-блоки (title, meta_description, og_description
+и т.д.) наследуются напрямую из base.html — SEO-разметка не меняется.
+
+Блок page_footer оставлен для обратной совместимости со страницами
+других приложений (app_reviews); внутри него доступны более мелкие блоки
+footer_note и footer_actions, которые использует app_home.
 {% endcomment %}
 
 {% block body_class %}s-legal{% endblock %}
@@ -17,30 +28,29 @@ page_footer, а мета-блоки (title, meta_description, og_description и 
     <div class="legal-page__container">
 
         {% block breadcrumbs %}
-        {% if breadcrumbs %}
-        <nav class="legal-breadcrumbs" aria-label="{% trans 'Хлебные крошки' %}">
-            {% for crumb in breadcrumbs %}
-                {% if forloop.last or crumb.url == "#" %}
-                    <span class="legal-breadcrumbs__current">{{ crumb.title }}</span>
-                {% else %}
-                    <a href="{{ crumb.url }}">{{ crumb.title }}</a>
-                {% endif %}
-                {% if not forloop.last %}<span class="legal-breadcrumbs__sep" aria-hidden="true">/</span>{% endif %}
-            {% endfor %}
-        </nav>
-        {% endif %}
+            {% include 'app_home/includes/breadcrumbs.html' %}
         {% endblock %}
 
         <header class="legal-header">
             {% block eyebrow %}{% endblock %}
             <h1 class="legal-header__title">{% block page_title %}{{ title }}{% endblock %}</h1>
+            {% block header_meta %}{% endblock %}
         </header>
 
         {% block lead %}{% endblock %}
 
         {% block content %}{% endblock %}
 
-        {% block page_footer %}{% endblock %}
+        {% block page_footer %}
+        <footer class="legal-footer">
+            <p class="legal-footer__note">{% block footer_note %}{% trans "Выберите блюдо и оформите заказ онлайн." %}{% endblock %}</p>
+            <div class="legal-footer__actions">
+                {% block footer_actions %}
+                <a href="{% url 'app_home:home' %}" class="legal-footer__cta">{% trans "Заказать пиццу" %}</a>
+                {% endblock %}
+            </div>
+        </footer>
+        {% endblock %}
 
     </div>
 </main>

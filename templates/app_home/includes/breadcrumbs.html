@@ -1,0 +1,17 @@
+{% load i18n %}
+{% comment %}
+Хлебные крошки едины для всех страниц app_home. Ожидаемый контекст:
+breadcrumbs — список словарей с ключами title и url.
+{% endcomment %}
+{% if breadcrumbs %}
+<nav class="legal-breadcrumbs" aria-label="{% trans 'Хлебные крошки' %}">
+    {% for crumb in breadcrumbs %}
+        {% if forloop.last or crumb.url == "#" %}
+            <span class="legal-breadcrumbs__current">{{ crumb.title }}</span>
+        {% else %}
+            <a href="{{ crumb.url }}">{{ crumb.title }}</a>
+        {% endif %}
+        {% if not forloop.last %}<span class="legal-breadcrumbs__sep" aria-hidden="true">/</span>{% endif %}
+    {% endfor %}
+</nav>
+{% endif %}

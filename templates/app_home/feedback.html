@@ -1,4 +1,4 @@
-{% extends 'base.html' %}
+{% extends 'app_home/legal_base.html' %}
 {% load static i18n %}
 
 {% block title %}{{ title }} - Solo Pizza{% endblock %}
@@ -8,32 +8,25 @@
 {% block og_description %}{% trans "Обратная связь Solo Pizza - оставьте ваш вопрос или предложение, и мы свяжемся с вами в ближайшее время." %}{% endblock %}
 {% block twitter_description %}{% trans "Обратная связь Solo Pizza - оставьте ваш вопрос или предложение, и мы свяжемся с вами в ближайшее время." %}{% endblock %}
 
-{% block body_class %}s-legal{% endblock %}
+{% block body_class %}s-legal s-feedback{% endblock %}
 
-{% block main %}
-<main class="legal-page">
-    <div class="legal-page__container">
+{% block eyebrow %}<p class="legal-header__eyebrow">{% trans "Обратная связь" %}</p>{% endblock %}
 
-        <nav class="legal-breadcrumbs" aria-label="{% trans 'Хлебные крошки' %}">
-            {% for crumb in breadcrumbs %}
-                {% if forloop.last or crumb.url == "#" %}
-                    <span class="legal-breadcrumbs__current">{{ crumb.title }}</span>
-                {% else %}
-                    <a href="{{ crumb.url }}">{{ crumb.title }}</a>
-                {% endif %}
-                {% if not forloop.last %}<span class="legal-breadcrumbs__sep" aria-hidden="true">/</span>{% endif %}
-            {% endfor %}
-        </nav>
+{% block lead %}
+<p class="legal-lead">{% trans "Оставьте ваш вопрос или предложение, и мы свяжемся с вами в ближайшее время." %}</p>
+{% endblock %}
 
-        <header class="legal-header">
-            <p class="legal-header__eyebrow">{% trans "Обратная связь" %}</p>
-            <h1 class="legal-header__title">{{ title }}</h1>
-        </header>
-
-        <p class="legal-lead">{% trans "Оставьте ваш вопрос или предложение, и мы свяжемся с вами в ближайшее время." %}</p>
-
+{% block content %}
+<div class="legal-blocks">
+    <section class="legal-block">
+        <h2 class="legal-block__title">{% trans "Форма обратной связи" %}</h2>
         {% include "app_home/_feedback_form.html" %}
+    </section>
+</div>
+{% endblock %}
 
-    </div>
-</main>
+{% block footer_note %}{% trans "Возможно, ответ на ваш вопрос уже есть в разделе доставки." %}{% endblock %}
+{% block footer_actions %}
+<a href="{% url 'app_home:delivery' %}" class="legal-footer__cta legal-footer__cta--secondary">{% trans "Доставка" %}</a>
+<a href="{% url 'app_home:contacts' %}" class="legal-footer__cta">{% trans "Наши контакты" %}</a>
 {% endblock %}

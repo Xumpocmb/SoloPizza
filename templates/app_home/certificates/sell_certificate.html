@@ -54,9 +54,7 @@
 </div>
 {% endblock %}
 
-{% block page_footer %}
-<footer class="legal-footer">
-    <p class="legal-footer__note">{% trans "Уже выдали сертификат?" %}</p>
-    <a href="{% url 'app_home:certificate_check' %}" class="legal-footer__cta">{% trans "Проверить сертификат" %}</a>
-</footer>
+{% block footer_note %}{% trans "Уже выдали сертификат?" %}{% endblock %}
+{% block footer_actions %}
+<a href="{% url 'app_home:certificate_check' %}" class="legal-footer__cta">{% trans "Проверить сертификат" %}</a>
 {% endblock %}

@@ -1,0 +1,10 @@
+{% comment %}
+Одинаковая DOM-структура для поля формы. Ожидаемый контекст: field.
+{% endcomment %}
+<div class="form-group{% if field.errors %} form-group--invalid{% endif %}">
+    <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+    {{ field }}
+    {% if field.errors %}
+        <div class="form-error">{{ field.errors }}</div>
+    {% endif %}
+</div>

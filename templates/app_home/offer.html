@@ -1,4 +1,4 @@
-{% extends 'base.html' %}
+{% extends 'app_home/legal_base.html' %}
 {% load i18n %}
 
 {% block title %}{% trans "Публичная оферта - Solo Pizza" %}{% endblock %}
@@ -8,89 +8,74 @@
 {% block og_description %}{% trans "Публичная оферта Solo Pizza - условия предложения о заказе пиццы, доставке, оплате и возврате." %}{% endblock %}
 {% block twitter_description %}{% trans "Публичная оферта Solo Pizza - условия предложения о заказе пиццы, доставке, оплате и возврате." %}{% endblock %}
 
-{% block body_class %}s-legal{% endblock %}
+{% block body_class %}s-legal s-offer{% endblock %}
 
-{% block main %}
-<main class="legal-page">
-    <div class="legal-page__container">
+{% block eyebrow %}<p class="legal-header__eyebrow">{% trans "Правовая информация" %}</p>{% endblock %}
 
-        <nav class="legal-breadcrumbs" aria-label="{% trans 'Хлебные крошки' %}">
-            {% for crumb in breadcrumbs %}
-                {% if forloop.last or crumb.url == "#" %}
-                    <span class="legal-breadcrumbs__current">{{ crumb.title }}</span>
-                {% else %}
-                    <a href="{{ crumb.url }}">{{ crumb.title }}</a>
+{% block header_meta %}<p class="legal-header__meta">{% trans "Редакция от 8 ноября 2026 г." %}</p>{% endblock %}
+
+{% block lead %}
+<p class="legal-lead">{% trans "Настоящая Публичная оферта Solo Pizza (далее - «Оферта») является публичной и распространяется на всех желающих." %}</p>
+<p class="legal-lead">{% trans "Организатор и исполнитель: публичная кафе-пиццерия Solo Pizza." %}</p>
+{% endblock %}
+
+{% block content %}
+<div class="legal-blocks">
+    <article class="legal-doc">
+        <section class="legal-doc__section">
+            <h2>{% trans "1. Предмет оферты" %}</h2>
+            <p>{% trans "Исполнитель - публичная кафе-пиццерия Solo Pizza, реализующий пиццу, блюда и сопутствующие товары." %}</p>
+        </section>
+
+        <section class="legal-doc__section">
+            <h2>{% trans "2. Условия оформления заказа" %}</h2>
+            <ul>
+                <li>{% trans "Заказ оформляется через информационную систему сайта (корзина, заявка о заказе) либо непосредственно в кафе." %}</li>
+                <li>{% trans "После оформления заказа оператор связывается с вами для подтверждения. Если заказ не подтверждён, он отменяется." %}</li>
+            </ul>
+        </section>
+
+        <section class="legal-doc__section">
+            <h2>{% trans "3. Цена и способ оплаты" %}</h2>
+            <ul>
+                <li>{% trans "Цена заказа формируется из стоимости блюд с учётом персональных и партнёрских скидок." %}</li>
+                <li>{% trans "Способы оплаты, доступные при оформлении: наличные, карта, безналичный расчёт, раздельная оплата. Фактическая оплата производится непосредственно в кафе." %}</li>
+            </ul>
+        </section>
+
+        <section class="legal-doc__section">
+            <h2>{% trans "4. Условия доставки" %}</h2>
+            <ul>
+                <li>{% trans "Доставка по городу - 3 руб." %}</li>
+                <li>{% blocktrans %}При стоимости заказа <strong>более 20 руб.</strong> - доставка <strong>бесплатная</strong>!{% endblocktrans %}</li>
+            </ul>
+        </section>
+
+        <section class="legal-doc__section">
+            <h2>{% trans "5. Возврат и отказ от заказа" %}</h2>
+            <p>{% trans "Возврат или замена продукции возможны в случае обнаружения недостатков. Условия рассматриваются в рамках законодательства Республики Беларусь о защите прав потребителей." %}</p>
+        </section>
+
+        {% if company %}
+        <section class="legal-doc__section">
+            <h2>{% trans "6. Реквизиты продавца" %}</h2>
+            <ul class="legal-requisites">
+                <li>{{ company.legal_name }}</li>
+                {% if company.unpp %}<li>{% trans "УНП" %}: {{ company.unpp }}</li>{% endif %}
+                {% if company.address %}<li>{{ company.address }}</li>{% endif %}
+                {% if company.bank_name %}
+                <li>
+                    {% trans "Банк" %}: {{ company.bank_name }}{% if company.bank_bik %} (БИК: {{ company.bank_bik }}){% endif %}{% if company.account_number %} / Р/с: {{ company.account_number }}{% endif %}
+                </li>
                 {% endif %}
-                {% if not forloop.last %}<span class="legal-breadcrumbs__sep" aria-hidden="true">/</span>{% endif %}
-            {% endfor %}
-        </nav>
+            </ul>
+        </section>
+        {% endif %}
+    </article>
+</div>
+{% endblock %}
 
-        <header class="legal-header">
-            <p class="legal-header__eyebrow">{% trans "Правовая информация" %}</p>
-            <h1 class="legal-header__title">{{ title }}</h1>
-            <p class="legal-header__meta">{% trans "Редакция от 8 ноября 2026 г." %}</p>
-        </header>
-
-        <p class="legal-lead">{% trans "Настоящая Публичная оферта Solo Pizza (далее - «Оферта») является публичной и распространяется на всех желающих." %}</p>
-        <p class="legal-lead">{% trans "Организатор и исполнитель: публичная кафе-пиццерия Solo Pizza." %}</p>
-
-        <article class="legal-doc">
-            <section class="legal-doc__section">
-                <h2>{% trans "1. Предмет оферты" %}</h2>
-                <p>{% trans "Исполнитель - публичная кафе-пиццерия Solo Pizza, реализующий пиццу, блюда и сопутствующие товары." %}</p>
-            </section>
-
-            <section class="legal-doc__section">
-                <h2>{% trans "2. Условия оформления заказа" %}</h2>
-                <ul>
-                    <li>{% trans "Заказ оформляется через информационную систему сайта (корзина, заявка о заказе) либо непосредственно в кафе." %}</li>
-                    <li>{% trans "После оформления заказа оператор связывается с вами для подтверждения. Если заказ не подтверждён, он отменяется." %}</li>
-                </ul>
-            </section>
-
-            <section class="legal-doc__section">
-                <h2>{% trans "3. Цена и способ оплаты" %}</h2>
-                <ul>
-                    <li>{% trans "Цена заказа формируется из стоимости блюд с учётом персональных и партнёрских скидок." %}</li>
-                    <li>{% trans "Способы оплаты, доступные при оформлении: наличные, карта, безналичный расчёт, раздельная оплата. Фактическая оплата производится непосредственно в кафе." %}</li>
-                </ul>
-            </section>
-
-            <section class="legal-doc__section">
-                <h2>{% trans "4. Условия доставки" %}</h2>
-                <ul>
-                    <li>{% trans "Доставка по городу - 3 руб." %}</li>
-                    <li>{% blocktrans %}При стоимости заказа <strong>более 20 руб.</strong> - доставка <strong>бесплатная</strong>!{% endblocktrans %}</li>
-                </ul>
-            </section>
-
-            <section class="legal-doc__section">
-                <h2>{% trans "5. Возврат и отказ от заказа" %}</h2>
-                <p>{% trans "Возврат или замена продукции возможны в случае обнаружения недостатков. Условия рассматриваются в рамках законодательства Республики Беларусь о защите прав потребителей." %}</p>
-            </section>
-
-            {% if company %}
-            <section class="legal-doc__section">
-                <h2>{% trans "6. Реквизиты продавца" %}</h2>
-                <ul class="legal-requisites">
-                    <li>{{ company.legal_name }}</li>
-                    {% if company.unpp %}<li>{% trans "УНП" %}: {{ company.unpp }}</li>{% endif %}
-                    {% if company.address %}<li>{{ company.address }}</li>{% endif %}
-                    {% if company.bank_name %}
-                    <li>
-                        {% trans "Банк" %}: {{ company.bank_name }}{% if company.bank_bik %} (БИК: {{ company.bank_bik }}){% endif %}{% if company.account_number %} / Р/с: {{ company.account_number }}{% endif %}
-                    </li>
-                    {% endif %}
-                </ul>
-            </section>
-            {% endif %}
-        </article>
-
-        <footer class="legal-footer">
-            <p class="legal-footer__note">{% trans "Оформляя заказ, вы принимаете условия настоящей оферты." %}</p>
-            <a href="{% url 'app_home:home' %}" class="legal-footer__cta">{% trans "Заказать пиццу" %}</a>
-        </footer>
-
-    </div>
-</main>
+{% block footer_note %}{% trans "Оформляя заказ, вы принимаете условия настоящей оферты." %}{% endblock %}
+{% block footer_actions %}
+<a href="{% url 'app_home:home' %}" class="legal-footer__cta">{% trans "Заказать пиццу" %}</a>
 {% endblock %}

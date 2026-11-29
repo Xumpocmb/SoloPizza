@@ -1,10 +1,12 @@
 from decimal import Decimal
 
+from django.conf import settings
 from django.contrib.auth.models import User
 from django.test import TestCase
 from django.urls import reverse
 
 from app_catalog.models import Category, Product, ProductVariant
+from app_catalog.urls import urlpatterns as catalog_patterns
 from app_home.models import CafeBranch
 
 
@@ -64,3 +66,118 @@ class CatalogCurrencySignTests(TestCase):
         self.assertTemplateUsed(response, "app_catalog/category_detail_admin.html")
         self.assertContains(response, '12,50 <span class="nbrb-icon">BYN</span>')
         self.assertNotContains(response, "руб.")
+
+
+class CatalogUnifiedLayoutTests(TestCase):
+    """Все страницы каталога собираются из общего DOM-каркаса app_home."""
+
+    SKELETON = (
+        '<main class="legal-page">',
+        '<div class="legal-page__container">',
+        '<nav class="legal-breadcrumbs"',
+        '<header class="legal-header">',
+        '<p class="legal-header__eyebrow">',
+        '<h1 class="legal-header__title">',
+        '<p class="legal-lead">',
+        '<div class="legal-blocks">',
+        '<footer class="legal-footer">',
+    )
+
+    def setUp(self):
+        self.category = Category.objects.create(name="Пицца", slug="pizza")
+        self.product = Product.objects.create(
+            name="Маргарита",
+            slug="margarita",
+            category=self.category,
+        )
+        ProductVariant.objects.create(
+            product=self.product,
+            value="1",
+            price=Decimal("12.50"),
+        )
+
+    def assert_unified_layout(self, name, kwargs, template):
+        url = reverse(f"app_catalog:{name}", kwargs=kwargs)
+        response = self.client.get(url)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertTemplateUsed(response, template)
+        self.assertTemplateUsed(response, "app_home/legal_base.html")
+        self.assertTemplateUsed(response, "app_home/includes/breadcrumbs.html")
+        self.assertContains(response, '<link rel="canonical"')
+        self.assertContains(response, "application/ld+json")
+
+        html = response.content.decode()
+        positions = []
+        for marker in self.SKELETON:
+            self.assertIn(marker, html, f"{url}: отсутствует {marker}")
+            positions.append(html.index(marker))
+        self.assertEqual(positions, sorted(positions), f"{url}: нарушен порядок DOM-каркаса")
+
+        return response
+
+    def test_catalog_page_layout(self):
+        self.assert_unified_layout("catalog", {}, "app_catalog/catalog.html")
+
+    def test_category_page_layout(self):
+        self.assert_unified_layout(
+            "category_detail",
+            {"slug": self.category.slug},
+            "app_catalog/category_detail.html",
+        )
+
+    def test_item_page_layout(self):
+        self.assert_unified_layout(
+            "item_detail",
+            {"slug": self.product.slug},
+            "app_catalog/item_detail.html",
+        )
+
+
+
+class CatalogCoverageTests(TestCase):
+    """Автоматически проверяет, что ни одна страница app_catalog не выпала из каркаса."""
+
+    NON_PAGE_URLS = {"get_variant_data", "get_product_variants"}
+    # Staff-версия категории остаётся на отдельном служебном макете.
+    EXCLUDED_TEMPLATES = {"category_detail_admin.html"}
+
+    def test_all_page_templates_extend_legal_base(self):
+        templates_dir = settings.BASE_DIR / "templates" / "app_catalog"
+        page_templates = [
+            path
+            for path in templates_dir.rglob("*.html")
+            if "includes" not in path.parts
+            and not path.name.startswith("_")
+            and path.name not in self.EXCLUDED_TEMPLATES
+        ]
+        self.assertTrue(page_templates, "Не найдено ни одного шаблона страницы app_catalog")
+
+        for path in sorted(page_templates):
+            with self.subTest(template=path.relative_to(settings.BASE_DIR)):
+                lines = [
+                    line.strip()
+                    for line in path.read_text(encoding="utf-8").splitlines()
+                    if line.strip()
+                ]
+                self.assertEqual(lines[0], "{% extends 'app_home/legal_base.html' %}")
+
+    def test_all_rendered_urls_are_covered(self):
+        expected = {pattern.name for pattern in catalog_patterns} - self.NON_PAGE_URLS
+        category = Category.objects.create(name="Пицца", slug="pizza")
+        product = Product.objects.create(
+            name="Маргарита", slug="margarita", category=category
+        )
+
+        cases = (
+            ("catalog", {}),
+            ("category_detail", {"slug": category.slug}),
+            ("item_detail", {"slug": product.slug}),
+        )
+        checked = {name for name, _ in cases}
+
+        self.assertEqual(checked, expected, "Не все страницы app_catalog проверены")
+        for name, kwargs in cases:
+            with self.subTest(url=name):
+                url = reverse(f"app_catalog:{name}", kwargs=kwargs)
+                self.assertEqual(self.client.get(url).status_code, 200)

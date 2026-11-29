@@ -1,36 +1,41 @@
 {% load static i18n %}
-{% load tag_split %}
+{% comment %}
+Вакансии на главной используют те же секции и карточки, что и остальные
+блоки home.html: hp-section → hp-head → hp-grid → hp-card.
+{% endcomment %}
 {% if vacancies %}
-<section class="vacancies-section">
-    <div class="vacancies-container">
-        <h2 class="vacancies-title">{% trans "Вакансии Solo Pizza" %}</h2>
+<section class="hp-section" aria-labelledby="hp-vacancies-title">
+    <div class="hp-head">
+        <h2 class="hp-head__title" id="hp-vacancies-title">{% trans "Вакансии Solo Pizza" %}</h2>
         <div class="divider"></div>
-        <p class="vacancies-subtitle">{% trans "Присоединяйся к нашей команде! Мы ищем классных людей, которые любят пиццу, еду и хорошую атмосферу." %}</p>
-        
-        <div class="vacancies-grid">
-            {% for vacancy in vacancies %}
-                <div class="vacancy-card">
-                    {% if vacancy.image %}
-                        <img src="{{ vacancy.image.url }}"
-                             alt="{{ vacancy.title }}"
-                             class="vacancy-image"
-                             onerror="this.src='{% static 'img/No-Image-Placeholder.svg' %}'">
-                    {% else %}
-                        <img src="{% static 'img/No-Image-Placeholder.svg' %}"
-                             alt="{{ vacancy.title }}"
-                             class="vacancy-image">
-                    {% endif %}
-                    <div class="vacancy-content">
-                        <h3 class="vacancy-title">{{ vacancy.title }}</h3>
-                        {% if vacancy.description %}<p class="vacancy-description">{{ vacancy.description|truncatewords:20 }}</p>{% endif %}
-                        <a href="{% url 'app_home:vacancy_detail' vacancy.id %}"
-                           class="vacancy-details-btn">{% trans "Подробнее" %}</a>
-                    </div>
-                </div>
-            {% empty %}
-                <div class="no-vacancies">{% trans "Сейчас нет активных вакансий, но загляните позже!" %}</div>
-            {% endfor %}
-        </div>
+        <p class="hp-head__sub">{% trans "Присоединяйся к нашей команде! Мы ищем классных людей, которые любят пиццу, еду и хорошую атмосферу." %}</p>
+    </div>
+
+    <div class="hp-grid">
+        {% for vacancy in vacancies %}
+        <article class="hp-card hp-card--vacancy">
+            <a class="hp-card__media" href="{% url 'app_home:vacancy_detail' vacancy.id %}" tabindex="-1" aria-hidden="true">
+                {% if vacancy.image %}
+                    <img src="{{ vacancy.image.url }}" alt="{{ vacancy.title }}" loading="lazy" decoding="async">
+                {% else %}
+                    <img src="{% static 'img/No-Image-Placeholder.svg' %}" alt="{{ vacancy.title }}" loading="lazy" decoding="async">
+                {% endif %}
+            </a>
+            <div class="hp-card__body">
+                <h3 class="hp-card__title">
+                    <a href="{% url 'app_home:vacancy_detail' vacancy.id %}">{{ vacancy.title }}</a>
+                </h3>
+                {% if vacancy.description %}
+                    <p class="hp-card__desc">{{ vacancy.description|truncatewords:20 }}</p>
+                {% endif %}
+            </div>
+            <div class="hp-card__foot">
+                <a class="hp-btn hp-btn--primary hp-btn--sm" href="{% url 'app_home:vacancy_detail' vacancy.id %}">{% trans "Подробнее" %}</a>
+            </div>
+        </article>
+        {% empty %}
+        <p class="hp-empty">{% trans "Сейчас нет активных вакансий, но загляните позже!" %}</p>
+        {% endfor %}
     </div>
 </section>
 {% endif %}

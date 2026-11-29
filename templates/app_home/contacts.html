@@ -1,4 +1,4 @@
-{% extends 'base.html' %}
+{% extends 'app_home/legal_base.html' %}
 {% load static i18n %}
 
 {% block title %}{{ title }} - Solo Pizza{% endblock %}
@@ -10,117 +10,99 @@
 
 {% block body_class %}s-legal s-contacts{% endblock %}
 
-{% block main %}
-<main class="legal-page">
-    <div class="legal-page__container">
+{% block eyebrow %}<p class="legal-header__eyebrow">{% trans "Контакты" %}</p>{% endblock %}
 
-        <nav class="legal-breadcrumbs" aria-label="{% trans 'Хлебные крошки' %}">
-            {% for crumb in breadcrumbs %}
-                {% if forloop.last or crumb.url == "#" %}
-                    <span class="legal-breadcrumbs__current">{{ crumb.title }}</span>
-                {% else %}
-                    <a href="{{ crumb.url }}">{{ crumb.title }}</a>
+{% block lead %}
+<p class="legal-lead">{% trans "Адреса, телефоны и время работы наших пиццерий. Свяжитесь с нами для заказа или с вопросами." %}</p>
+{% endblock %}
+
+{% block content %}
+<div class="legal-blocks">
+
+    <section class="legal-block">
+        <h2 class="legal-block__title">{% trans "Наши пиццерии" %}</h2>
+
+        <div class="contacts-branches">
+            {% for branch in branches %}
+            <article class="branch-card">
+                <h3 class="branch-card__title">{{ branch.name }}</h3>
+
+                <div class="branch-card__row">
+                    <p class="branch-card__label">
+                        <i class="fas fa-map-marker-alt" aria-hidden="true"></i>
+                        {% trans "Адрес" %}
+                    </p>
+                    <p class="branch-card__value">{{ branch.address }}</p>
+                </div>
+
+                <div class="branch-card__row">
+                    <p class="branch-card__label">
+                        <i class="fas fa-phone" aria-hidden="true"></i>
+                        {% trans "Телефоны" %}
+                    </p>
+                    <ul class="branch-card__phones">
+                        {% for phone in branch.branch_phones.all %}
+                            <li><a href="tel:{{ phone.dial }}">{{ phone.phone }}</a></li>
+                        {% empty %}
+                            <li>{% trans "Телефоны не указаны" %}</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+
+                {% if branch.working_hours_summary %}
+                <div class="branch-card__row">
+                    <p class="branch-card__label">
+                        <i class="far fa-clock" aria-hidden="true"></i>
+                        {% trans "Время работы" %}
+                    </p>
+                    <p class="branch-card__value">{{ branch.working_hours_summary }}</p>
+                </div>
                 {% endif %}
-                {% if not forloop.last %}<span class="legal-breadcrumbs__sep" aria-hidden="true">/</span>{% endif %}
+            </article>
+            {% empty %}
+            <p class="legal-empty">{% trans "Контакты пиццерий временно недоступны." %}</p>
             {% endfor %}
-        </nav>
-
-        <header class="legal-header">
-            <p class="legal-header__eyebrow">{% trans "Контакты" %}</p>
-            <h1 class="legal-header__title">{{ title }}</h1>
-        </header>
-
-        <p class="legal-lead">{% trans "Адреса, телефоны и время работы наших пиццерий. Свяжитесь с нами для заказа или с вопросами." %}</p>
-
-        <div class="legal-blocks">
-
-            <section class="legal-block">
-                <h2 class="legal-block__title">{% trans "Наши пиццерии" %}</h2>
-
-                <div class="contacts-branches">
-                    {% for branch in branches %}
-                    <article class="branch-card">
-                        <h3 class="branch-card__title">{{ branch.name }}</h3>
-
-                        <div class="branch-card__row">
-                            <p class="branch-card__label">
-                                <i class="fas fa-map-marker-alt" aria-hidden="true"></i>
-                                {% trans "Адрес" %}
-                            </p>
-                            <p class="branch-card__value">{{ branch.address }}</p>
-                        </div>
-
-                        <div class="branch-card__row">
-                            <p class="branch-card__label">
-                                <i class="fas fa-phone" aria-hidden="true"></i>
-                                {% trans "Телефоны" %}
-                            </p>
-                            <ul class="branch-card__phones">
-                                {% for phone in branch.branch_phones.all %}
-                                    <li><a href="tel:{{ phone.dial }}">{{ phone.phone }}</a></li>
-                                {% empty %}
-                                    <li>{% trans "Телефоны не указаны" %}</li>
-                                {% endfor %}
-                            </ul>
-                        </div>
-
-                        {% if branch.working_hours_summary %}
-                        <div class="branch-card__row">
-                            <p class="branch-card__label">
-                                <i class="far fa-clock" aria-hidden="true"></i>
-                                {% trans "Время работы" %}
-                            </p>
-                            <p class="branch-card__value">{{ branch.working_hours_summary }}</p>
-                        </div>
-                        {% endif %}
-                    </article>
-                    {% empty %}
-                    <p class="contacts-empty">{% trans "Контакты пиццерий временно недоступны." %}</p>
-                    {% endfor %}
-                </div>
-            </section>
-
-            <section class="legal-block">
-                <h2 class="legal-block__title">{% trans "Мы в соцсетях" %}</h2>
-                <div class="contacts-social">
-                    <a class="contacts-social__link"
-                       href="https://www.instagram.com/solo_pizza_bar/"
-                       target="_blank"
-                       rel="noopener noreferrer">
-                        <i class="fab fa-instagram" aria-hidden="true"></i>
-                        Instagram
-                    </a>
-                </div>
-            </section>
-
-            <section class="legal-block">
-                <h2 class="legal-block__title">{% trans "Написать нам" %}</h2>
-                {% include "app_home/_feedback_form.html" %}
-            </section>
-
-            {% if company %}
-            <section class="legal-block">
-                <h2 class="legal-block__title">{% trans "Реквизиты компании" %}</h2>
-                <ul class="legal-requisites">
-                    <li>{{ company.legal_name }}</li>
-                    {% if company.unpp %}<li>{% trans "УНП" %}: {{ company.unpp }}</li>{% endif %}
-                    {% if company.address %}<li>{{ company.address }}</li>{% endif %}
-                    {% if company.bank_name %}
-                    <li>
-                        {% trans "Банк" %}: {{ company.bank_name }}{% if company.bank_bik %} (БИК: {{ company.bank_bik }}){% endif %}{% if company.account_number %} / Р/с: {{ company.account_number }}{% endif %}
-                    </li>
-                    {% endif %}
-                </ul>
-            </section>
-            {% endif %}
-
         </div>
+    </section>
 
-        <footer class="legal-footer">
-            <p class="legal-footer__note">{% trans "Узнайте подробнее о нашей доставке." %}</p>
-            <a href="{% url 'app_home:delivery' %}" class="legal-footer__cta">{% trans "Доставка" %}</a>
-        </footer>
+    <section class="legal-block">
+        <h2 class="legal-block__title">{% trans "Мы в соцсетях" %}</h2>
+        <div class="contacts-social">
+            <a class="contacts-social__link"
+               href="https://www.instagram.com/solo_pizza_bar/"
+               target="_blank"
+               rel="noopener noreferrer">
+                <i class="fab fa-instagram" aria-hidden="true"></i>
+                Instagram
+            </a>
+        </div>
+    </section>
 
-    </div>
-</main>
+    <section class="legal-block">
+        <h2 class="legal-block__title">{% trans "Написать нам" %}</h2>
+        {% include "app_home/_feedback_form.html" %}
+    </section>
+
+    {% if company %}
+    <section class="legal-block">
+        <h2 class="legal-block__title">{% trans "Реквизиты компании" %}</h2>
+        <ul class="legal-requisites">
+            <li>{{ company.legal_name }}</li>
+            {% if company.unpp %}<li>{% trans "УНП" %}: {{ company.unpp }}</li>{% endif %}
+            {% if company.address %}<li>{{ company.address }}</li>{% endif %}
+            {% if company.bank_name %}
+            <li>
+                {% trans "Банк" %}: {{ company.bank_name }}{% if company.bank_bik %} (БИК: {{ company.bank_bik }}){% endif %}{% if company.account_number %} / Р/с: {{ company.account_number }}{% endif %}
+            </li>
+            {% endif %}
+        </ul>
+    </section>
+    {% endif %}
+
+</div>
+{% endblock %}
+
+{% block footer_note %}{% trans "Узнайте подробнее о нашей доставке." %}{% endblock %}
+{% block footer_actions %}
+<a href="{% url 'app_home:delivery' %}" class="legal-footer__cta">{% trans "Доставка" %}</a>
 {% endblock %}

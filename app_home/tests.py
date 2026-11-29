@@ -2,6 +2,7 @@ import tempfile
 from datetime import date, datetime, time
 from unittest import mock
 
+from django.conf import settings
 from django.contrib.auth.models import AnonymousUser, User
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.template import Context, Template
@@ -13,6 +14,7 @@ from django.utils import timezone
 
 from app_home.context_processors import canonical_context, cookie_consent_context
 from app_home.forms import FeedbackForm, VacancyApplicationForm
+from app_home.urls import urlpatterns as app_home_patterns
 from app_home.models import CafeBranch, CafeBranchPhone, Company, Feedback, Partner, Vacancy, VacancyApplication, InfoPage, SiteSettings, Announcement, WorkingHours
 from app_home.templatetags.static_version import static_v
 from app_home.working_hours import (
@@ -816,6 +818,186 @@ class InfoPagesLayoutTests(TestCase):
 
         self.assertContains(response, 'name="consent"')
         self.assertContains(response, reverse('app_home:privacy'))
+
+
+class AppHomeUnifiedLayoutTests(TestCase):
+    """Все страницы app_home (кроме главной) собираются из одного DOM-каркаса."""
+
+    SKELETON = (
+        '<main class="legal-page">',
+        '<div class="legal-page__container">',
+        '<nav class="legal-breadcrumbs"',
+        '<header class="legal-header">',
+        '<p class="legal-header__eyebrow">',
+        '<h1 class="legal-header__title">',
+        '<p class="legal-lead">',
+        '<div class="legal-blocks">',
+        '<footer class="legal-footer">',
+    )
+
+    def setUp(self):
+        self.client = Client()
+        self.client.force_login(
+            User.objects.create_user(username='staff', password='Sup3r-secret', is_staff=True)
+        )
+        self.branch = CafeBranch.objects.create(name='Тестовый филиал', address='ул. Тестовая, 1')
+        self.vacancy = Vacancy.objects.create(
+            title='Тестовая вакансия',
+            description='Описание тестовой вакансии',
+            is_active=True,
+        )
+
+    def assert_unified_layout(self, url, template):
+        response = self.client.get(url)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertTemplateUsed(response, template)
+        self.assertTemplateUsed(response, 'app_home/legal_base.html')
+        self.assertContains(response, '<link rel="canonical"')
+
+        html = response.content.decode()
+        positions = []
+        for marker in self.SKELETON:
+            self.assertIn(marker, html, f'{url}: отсутствует {marker}')
+            positions.append(html.index(marker))
+        self.assertEqual(positions, sorted(positions), f'{url}: нарушен порядок DOM-каркаса')
+
+    def test_delivery_layout(self):
+        self.assert_unified_layout(reverse('app_home:delivery'), 'app_home/delivery.html')
+
+    def test_discounts_layout(self):
+        self.assert_unified_layout(reverse('app_home:discounts'), 'app_home/discounts.html')
+
+    def test_info_layout(self):
+        self.assert_unified_layout(reverse('app_home:info'), 'app_home/info.html')
+
+    def test_contacts_layout(self):
+        self.assert_unified_layout(reverse('app_home:contacts'), 'app_home/contacts.html')
+
+    def test_feedback_layout(self):
+        self.assert_unified_layout(reverse('app_home:feedback'), 'app_home/feedback.html')
+
+    def test_partners_layout(self):
+        self.assert_unified_layout(reverse('app_home:partners'), 'app_home/partners.html')
+
+    def test_offer_layout(self):
+        self.assert_unified_layout(reverse('app_home:offer'), 'app_home/offer.html')
+
+    def test_privacy_layout(self):
+        self.assert_unified_layout(reverse('app_home:privacy'), 'app_home/privacy.html')
+
+    def test_account_delete_layout(self):
+        self.assert_unified_layout(reverse('app_home:account_delete'), 'app_home/account_delete.html')
+
+    def test_vacancy_list_layout(self):
+        self.assert_unified_layout(reverse('app_home:vacancy_list'), 'app_home/vacancy_list.html')
+
+    def test_vacancy_detail_layout(self):
+        url = reverse('app_home:vacancy_detail', args=[self.vacancy.id])
+        self.assert_unified_layout(url, 'app_home/vacancy_detail.html')
+
+    def test_vacancy_apply_layout(self):
+        url = reverse('app_home:vacancy_apply', args=[self.vacancy.id])
+        self.assert_unified_layout(url, 'app_home/vacancy_apply.html')
+
+    def test_certificate_sell_layout(self):
+        self.assert_unified_layout(reverse('app_home:certificate_sell'), 'app_home/certificates/sell_certificate.html')
+
+    def test_certificate_check_layout(self):
+        self.assert_unified_layout(reverse('app_home:certificate_check'), 'app_home/certificates/check_certificate.html')
+
+    def test_forms_share_field_markup_on_errors(self):
+        """Ошибки обеих форм обёрнуты в одинаковую DOM-структуру поля."""
+        vacancy_url = reverse('app_home:vacancy_apply', args=[self.vacancy.id])
+
+        for url in (reverse('app_home:feedback'), vacancy_url):
+            with self.subTest(url=url):
+                response = self.client.post(url, {'name': '', 'phone': ''})
+                html = response.content.decode()
+
+                self.assertIn('form-group--invalid', html)
+                self.assertIn('class="form-error"', html)
+
+
+class HomeVacancySectionTests(TestCase):
+    """Блок вакансий на главной использует общие с каталогом секции и карточки."""
+
+    def test_vacancies_render_as_home_cards(self):
+        Vacancy.objects.create(title='Тестовая вакансия', description='Описание', is_active=True)
+
+        response = self.client.get(reverse('app_home:home'))
+
+        self.assertContains(response, 'class="hp-section" aria-labelledby="hp-vacancies-title"')
+        self.assertContains(response, 'class="hp-card hp-card--vacancy"')
+        self.assertContains(response, 'class="hp-card__desc"')
+
+
+class AppHomeCoverageTests(TestCase):
+    """Автоматически проверяет, что ни одна страница app_home не выпала из каркаса."""
+
+    # Эти URL не рендерят страницу: главная, POST-хендлеры и JSON/редирект сертификатов.
+    NON_PAGE_URLS = {'home', 'select_branch', 'certificate_use', 'certificate_search'}
+
+    def setUp(self):
+        self.client = Client()
+        self.client.force_login(
+            User.objects.create_user(username='staff', password='Sup3r-secret', is_staff=True)
+        )
+        self.vacancy = Vacancy.objects.create(
+            title='Тестовая вакансия',
+            description='Описание тестовой вакансии',
+            is_active=True,
+        )
+
+    def test_all_page_templates_extend_legal_base(self):
+        """Любой новый шаблон страницы app_home обязан наследовать единый каркас."""
+        templates_dir = settings.BASE_DIR / 'templates' / 'app_home'
+        excluded_names = {'home.html', 'legal_base.html'}
+
+        page_templates = [
+            path
+            for path in templates_dir.rglob('*.html')
+            if path.name not in excluded_names
+            and 'includes' not in path.parts
+            and not path.name.startswith('_')
+        ]
+        self.assertTrue(page_templates, 'Не найдено ни одного шаблона страницы app_home')
+
+        for path in page_templates:
+            with self.subTest(template=path.relative_to(settings.BASE_DIR)):
+                lines = [line.strip() for line in path.read_text(encoding='utf-8').splitlines() if line.strip()]
+                self.assertEqual(lines[0], "{% extends 'app_home/legal_base.html' %}")
+
+    def test_all_rendered_urls_use_unified_layout(self):
+        """Обходит все рендерящие URL приложения и проверяет DOM-каркас."""
+        expected = {pattern.name for pattern in app_home_patterns} - self.NON_PAGE_URLS
+        checked = set()
+
+        for pattern in app_home_patterns:
+            if pattern.name in self.NON_PAGE_URLS:
+                continue
+
+            kwargs = {}
+            if pattern.name in {'vacancy_detail', 'vacancy_apply'}:
+                kwargs['vacancy_id'] = self.vacancy.id
+
+            url = reverse(f'app_home:{pattern.name}', kwargs=kwargs)
+            with self.subTest(url=url):
+                response = self.client.get(url)
+
+                self.assertEqual(response.status_code, 200)
+                self.assertTemplateUsed(response, 'app_home/legal_base.html')
+
+                html = response.content.decode()
+                positions = []
+                for marker in AppHomeUnifiedLayoutTests.SKELETON:
+                    self.assertIn(marker, html, f'{url}: отсутствует {marker}')
+                    positions.append(html.index(marker))
+                self.assertEqual(positions, sorted(positions), f'{url}: нарушен порядок DOM-каркаса')
+
+            checked.add(pattern.name)
+
+        self.assertEqual(checked, expected, 'Не все страницы app_home проверены')
 
 
 class SiteSettingsTests(TestCase):

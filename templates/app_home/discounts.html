@@ -74,9 +74,7 @@
 </div>
 {% endblock %}
 
-{% block page_footer %}
-<footer class="legal-footer">
-    <p class="legal-footer__note">{% trans "Выберите блюдо и оформите заказ онлайн." %}</p>
-    <a href="{% url 'app_home:home' %}" class="legal-footer__cta">{% trans "Заказать пиццу" %}</a>
-</footer>
+{% block footer_note %}{% trans "Выберите блюдо и оформите заказ онлайн." %}{% endblock %}
+{% block footer_actions %}
+<a href="{% url 'app_home:home' %}" class="legal-footer__cta">{% trans "Заказать пиццу" %}</a>
 {% endblock %}

@@ -10015,3 +10015,404 @@ body.params-modal-active {
         align-items: flex-start;
     }
 }
+
+
+/* ==== Единый каркас страниц app_home: обновлённые поверхности ====
+   Все страницы приложения используют один DOM-каркас (legal_base.html), поэтому
+   оформление тоже задаётся один раз. Правила скоупируются .s-legal и
+   добавляются в конце файла: при равной специфичности побеждают они.
+   Тёмная тема работает через те же CSS-переменные, что и остальной сайт. */
+
+:where(.s-legal) {
+    --legal-radius: 24px;
+    --legal-radius-sm: 14px;
+    --legal-gutter: clamp(16px, 4vw, 24px);
+    --legal-shadow: 0 18px 44px rgba(10, 42, 28, 0.08);
+    --legal-shadow-hover: 0 24px 56px rgba(10, 42, 28, 0.14);
+}
+
+:where(.s-legal) .legal-page {
+    padding: clamp(28px, 5vw, 52px) 0 clamp(56px, 8vw, 88px);
+    background:
+        radial-gradient(900px 420px at 12% -8%, rgba(7, 155, 89, 0.10), transparent 70%),
+        radial-gradient(700px 380px at 100% 4%, rgba(7, 155, 89, 0.07), transparent 65%),
+        var(--bg-color);
+}
+
+:where(.s-legal) .legal-page__container {
+    max-width: 960px;
+    padding: 0 var(--legal-gutter);
+}
+
+:where(.s-legal) .legal-breadcrumbs {
+    gap: 10px;
+    margin-bottom: 18px;
+    padding: 0 4px;
+}
+
+:where(.s-legal) .legal-breadcrumbs__current {
+    color: var(--text-color);
+    font-weight: 600;
+}
+
+:where(.s-legal) .legal-header {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    margin-bottom: 24px;
+    padding: clamp(24px, 4vw, 40px);
+    border: 0;
+    border-radius: var(--legal-radius);
+    background: linear-gradient(135deg, #046b3c 0%, #079b59 55%, #0ab268 100%);
+    box-shadow: var(--legal-shadow);
+}
+
+:where(.s-legal) .legal-header::after {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    background-image: radial-gradient(rgba(255, 255, 255, 0.16) 1px, transparent 1px);
+    background-size: 16px 16px;
+    opacity: 0.55;
+}
+
+:where(.s-legal) .legal-header__eyebrow {
+    display: inline-flex;
+    align-items: center;
+    margin-bottom: 14px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.18);
+    color: #fff;
+    font-size: 0.72rem;
+    letter-spacing: 0.08em;
+}
+
+:where(.s-legal) .legal-header__title {
+    margin: 0;
+    color: #fff;
+    font-size: clamp(1.7rem, 4vw, 2.5rem);
+    letter-spacing: -0.02em;
+}
+
+:where(.s-legal) .legal-header__meta {
+    color: rgba(255, 255, 255, 0.78);
+}
+
+:where(.s-legal) .legal-lead {
+    margin: 0 0 24px;
+    padding: 18px 22px;
+    border: 1px solid var(--divider-color);
+    border-left: 3px solid var(--accent-color);
+    border-radius: var(--legal-radius-sm);
+    background: var(--card-bg);
+    box-shadow: var(--legal-shadow);
+    color: var(--text-color);
+    font-size: 1rem;
+    line-height: 1.65;
+}
+
+:where(.s-legal) .legal-lead + .legal-lead {
+    margin-top: -16px;
+    padding: 0 22px;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    color: var(--text-muted);
+}
+
+:where(.s-legal) .legal-blocks {
+    display: grid;
+    gap: clamp(16px, 2.5vw, 24px);
+}
+
+:where(.s-legal) .legal-block,
+:where(.s-legal) .legal-doc {
+    margin-top: 0;
+    padding: clamp(20px, 3vw, 30px);
+    border: 1px solid var(--divider-color);
+    border-radius: var(--legal-radius);
+    background: var(--card-bg);
+    box-shadow: var(--legal-shadow);
+}
+
+:where(.s-legal) .legal-doc__section + .legal-doc__section {
+    margin-top: 26px;
+    padding-top: 26px;
+    border-top: 1px solid var(--divider-color);
+}
+
+:where(.s-legal) .legal-block__title,
+:where(.s-legal) .legal-doc__section h2 {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 14px;
+    font-size: 1.2rem;
+    letter-spacing: -0.01em;
+}
+
+:where(.s-legal) .legal-block__title::before,
+:where(.s-legal) .legal-doc__section h2::before {
+    content: '';
+    flex: 0 0 auto;
+    width: 6px;
+    height: 22px;
+    border-radius: 3px;
+    background: var(--accent-color);
+}
+
+:where(.s-legal) .legal-form {
+    display: grid;
+    gap: 16px;
+    max-width: 640px;
+}
+
+:where(.s-legal) .legal-form .form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+:where(.s-legal) .legal-form label {
+    font-weight: 600;
+}
+
+:where(.s-legal) .legal-form input[type='text'],
+:where(.s-legal) .legal-form input[type='tel'],
+:where(.s-legal) .legal-form input[type='email'],
+:where(.s-legal) .legal-form input[type='number'],
+:where(.s-legal) .legal-form select,
+:where(.s-legal) .legal-form textarea {
+    width: 100%;
+    min-height: 46px;
+    padding: 11px 14px;
+    border: 1px solid var(--divider-color);
+    border-radius: 12px;
+    background: var(--bg-color);
+    color: var(--text-color);
+    font: inherit;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+:where(.s-legal) .legal-form input:focus,
+:where(.s-legal) .legal-form select:focus,
+:where(.s-legal) .legal-form textarea:focus {
+    outline: none;
+    border-color: var(--accent-color);
+    box-shadow: 0 0 0 3px var(--accent-color-rgba);
+}
+
+:where(.s-legal) .legal-form .form-group--invalid input,
+:where(.s-legal) .legal-form .form-group--invalid select,
+:where(.s-legal) .legal-form .form-group--invalid textarea {
+    border-color: var(--error-color);
+}
+
+:where(.s-legal) .form-error {
+    color: var(--error-color);
+    font-size: 0.85rem;
+}
+
+:where(.s-legal) .legal-form__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 4px;
+}
+
+:where(.s-legal) .legal-form__submit,
+:where(.s-legal) .legal-footer__cta {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 46px;
+    padding: 12px 22px;
+    border: 0;
+    border-radius: 12px;
+    background: var(--accent-color);
+    box-shadow: 0 10px 24px var(--accent-color-rgba);
+    color: var(--button-text);
+    font-size: 0.95rem;
+    font-weight: 600;
+    line-height: 1.3;
+    text-align: center;
+    text-decoration: none;
+    cursor: pointer;
+    transition: transform 0.2s, box-shadow 0.2s, background 0.2s;
+}
+
+:where(.s-legal) .legal-form__submit:hover,
+:where(.s-legal) .legal-footer__cta:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 16px 32px var(--accent-color-rgba);
+}
+
+:where(.s-legal) .legal-footer__cta--secondary {
+    background: var(--hover-bg);
+    box-shadow: none;
+    color: var(--text-color);
+}
+
+:where(.s-legal) .legal-footer__cta--secondary:hover {
+    background: var(--divider-color);
+    box-shadow: none;
+}
+
+:where(.s-legal) .legal-footer {
+    gap: 18px;
+    margin-top: clamp(28px, 4vw, 40px);
+    padding: clamp(20px, 3vw, 28px);
+    border: 1px solid var(--divider-color);
+    border-radius: var(--legal-radius);
+    background: var(--card-bg);
+    box-shadow: var(--legal-shadow);
+}
+
+:where(.s-legal) .legal-footer__cta--danger,
+:where(.s-legal) .legal-danger-btn {
+    background: var(--error-color);
+    box-shadow: none;
+}
+
+:where(.s-legal) .legal-footer__cta--danger:hover,
+:where(.s-legal) .legal-danger-btn:hover {
+    box-shadow: 0 16px 32px rgba(220, 53, 69, 0.25);
+}
+
+:where(.s-legal) :focus-visible {
+    outline: 3px solid var(--accent-color-rgba);
+    outline-offset: 2px;
+}
+
+:where(.s-legal) .branch-card,
+:where(.s-legal) .offer-card,
+:where(.s-legal) .partner-card {
+    border-radius: 18px;
+    box-shadow: 0 8px 22px rgba(10, 42, 28, 0.05);
+    transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s;
+}
+
+:where(.s-legal) .partner-card:hover,
+:where(.s-legal) .offer-card:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--legal-shadow-hover);
+}
+
+/* Вакансии на главной: та же карточка, что и у товаров. */
+:where(.s-home) .hp-card--vacancy .hp-card__media {
+    aspect-ratio: 16 / 10;
+    background: var(--card-bg);
+}
+
+:where(.s-home) .hp-card--vacancy .hp-card__foot {
+    justify-content: flex-end;
+}
+
+:where(.s-home) .hp-empty {
+    grid-column: 1 / -1;
+    padding: 24px;
+    border: 1px dashed var(--divider-color);
+    border-radius: var(--hp-radius);
+    color: var(--text-muted);
+    text-align: center;
+}
+
+@media (max-width: 700px) {
+    :where(.s-legal) .legal-header__title {
+        font-size: 1.6rem;
+    }
+
+    :where(.s-legal) .legal-block,
+    :where(.s-legal) .legal-doc {
+        padding: 20px 16px;
+    }
+
+    :where(.s-legal) .legal-footer {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    :where(.s-legal) .legal-footer__actions {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    :where(.s-legal) .legal-footer__actions .legal-footer__cta,
+    :where(.s-legal) .legal-footer__actions .legal-footer__link {
+        width: 100%;
+        text-align: center;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    :where(.s-legal) *,
+    :where(.s-home) * {
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+    }
+}
+
+
+/* ==== Каталог на общем каркасе app_home ====
+   Каталожные страницы используют тот же DOM, что и информационные, но им
+   нужна шире колонка под сетки категорий и товаров. Класс catalog-page на
+   теле задаёт токены --hp-* для общих секций и карточек. */
+
+:where(.s-legal.catalog-page) .legal-page__container {
+    max-width: var(--hp-container, 1200px);
+}
+
+:where(.s-legal) .legal-header__eyebrow i {
+    margin-right: 6px;
+}
+
+:where(.s-legal) .legal-facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: -8px 0 24px;
+    padding: 0;
+    list-style: none;
+}
+
+:where(.s-legal) .legal-facts li {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 14px;
+    border: 1px solid var(--divider-color);
+    border-radius: 999px;
+    background: var(--card-bg);
+    color: var(--text-muted);
+    font-size: 0.88rem;
+}
+
+:where(.s-legal) .legal-facts i {
+    color: var(--accent-color);
+}
+
+:where(.s-legal.s-item) .item_container {
+    width: 100%;
+    margin: 0;
+}
+
+@media (min-width: 760px) {
+    :where(.s-legal.s-item) .item_container {
+        flex-direction: row;
+        align-items: flex-start;
+    }
+
+    :where(.s-legal.s-item) .item-image {
+        flex: 0 0 32%;
+        width: 32%;
+        margin-bottom: 0;
+    }
+}
+
+@media (max-width: 700px) {
+    :where(.s-legal) .legal-facts li {
+        width: 100%;
+    }
+}

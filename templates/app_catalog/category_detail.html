@@ -1,4 +1,4 @@
-{% extends 'base.html' %}
+{% extends 'app_home/legal_base.html' %}
 {% load static i18n plural %}
 
 {% block title %}{{ title }}{% endblock %}
@@ -19,92 +19,85 @@
 </script>
 {% endblock %}
 
-{% block body_class %}s-catalog-category{% endblock %}
+{% block body_class %}s-legal s-catalog s-catalog-category catalog-page{% endblock %}
 
-{% block main %}
-    <main class="category-page">
-        <div class="breadcrumbs">
-            {% for crumb in breadcrumbs %}
-                <a href="{{ crumb.url }}" class="breadcrumb-link">{{ crumb.title }}</a>
-                {% if not forloop.last %}
-                    <span class="breadcrumb-separator"> &gt; </span>
-                {% endif %}
-            {% endfor %}
-        </div>
-
-        <section class="cp-banner">
-            <div class="cp-banner__inner">
-                <p class="cp-banner__eyebrow">
-                    <i class="fas fa-pizza-slice" aria-hidden="true"></i>
-                    {% trans "Меню Solo Pizza" %}
-                </p>
-                <h1 class="cp-banner__title">{{ category.name }} в Барановичах</h1>
-                <p class="cp-banner__lead">{% trans "Закажите с доставкой от Solo Pizza" %}</p>
-                {% if category.description %}
-                    <p class="cp-banner__lead">{{ category.description }}</p>
-                {% endif %}
-                <ul class="cp-banner__facts">
-                    {% if items %}
-                        <li>
-                            <i class="fas fa-layer-group" aria-hidden="true"></i>
-                            {% plural_forms items|length "блюдо" "блюда" "блюд" %}
-                        </li>
-                    {% endif %}
-                    {% if selected_branch %}
-                        <li>
-                            <i class="fas fa-map-marker-alt" aria-hidden="true"></i>
-                            {{ selected_branch.address }}
-                        </li>
-                    {% endif %}
-                    <li>
-                        <i class="fas fa-truck" aria-hidden="true"></i>
-                        {% trans "Доставка от 3 руб." %}
-                    </li>
-                </ul>
-            </div>
-        </section>
-
-        <div class="hp-container">
-            <section class="section_catalog">
-                {% if items %}
-                    <div class="items-catalog">
-                        <!-- Карточка товара -->
-                        {% for item in items %}
-                            <div class="item-card">
-                                <a href="{% url 'app_catalog:item_detail' item.slug %}">
-                                    {% if item.image %}
-                                    <img src="{{ item.image.url }}" alt="{{ item.name }}">
-                                    {% else %}
-                                    <img src="{% static 'img/No-Image-Placeholder.svg' %}" alt="{{ item.name }}">
-                                    {% endif %}
-                                </a>
-                                <h2>{{ item.name }}</h2>
-                                <div class="cart_price_section">
-                                    {% if item.is_weekly_special %}
-                                        <span class="discount-badge">Пицца недели</span>
-                                    {% endif %}
-                                    <div class="price">
-                                        {% if item.min_price %}
-                                            от {{ item.min_price|floatformat:2 }} <span class="nbrb-icon">BYN</span>
-                                        {% else %}
-                                            Цена не указана
-                                        {% endif %}
-                                    </div>
-                                    <a class="order-link" href="{% url 'app_catalog:item_detail' item.slug %}">Подробнее</a>
-                                </div>
-                            </div>
-                        {% endfor %}
-                    </div>
-                {% else %}
-                    <div class="page_title">
-                        <h3>Упс.. Мы еще ничего не приготовили..</h3>
-                    </div>
-                {% endif %}
-
-            </section>
-        </div>
-    </main>
+{% block eyebrow %}
+<p class="legal-header__eyebrow">
+    <i class="fas fa-pizza-slice" aria-hidden="true"></i>
+    {% trans "Меню Solo Pizza" %}
+</p>
 {% endblock %}
 
+{% block page_title %}{{ category.name }} в Барановичах{% endblock %}
 
+{% block lead %}
+<p class="legal-lead">{% trans "Закажите с доставкой от Solo Pizza" %}</p>
+{% if category.description %}
+<p class="legal-lead">{{ category.description }}</p>
+{% endif %}
+<ul class="legal-facts">
+    {% if items %}
+        <li>
+            <i class="fas fa-layer-group" aria-hidden="true"></i>
+            {% plural_forms items|length "блюдо" "блюда" "блюд" %}
+        </li>
+    {% endif %}
+    {% if selected_branch %}
+        <li>
+            <i class="fas fa-map-marker-alt" aria-hidden="true"></i>
+            {{ selected_branch.address }}
+        </li>
+    {% endif %}
+    <li>
+        <i class="fas fa-truck" aria-hidden="true"></i>
+        {% trans "Доставка от 3 руб." %}
+    </li>
+</ul>
+{% endblock %}
 
+{% block content %}
+<div class="legal-blocks">
+    <section class="section_catalog">
+        {% if items %}
+            <div class="items-catalog">
+                <!-- Карточка товара -->
+                {% for item in items %}
+                    <div class="item-card">
+                        <a href="{% url 'app_catalog:item_detail' item.slug %}">
+                            {% if item.image %}
+                            <img src="{{ item.image.url }}" alt="{{ item.name }}">
+                            {% else %}
+                            <img src="{% static 'img/No-Image-Placeholder.svg' %}" alt="{{ item.name }}">
+                            {% endif %}
+                        </a>
+                        <h2>{{ item.name }}</h2>
+                        <div class="cart_price_section">
+                            {% if item.is_weekly_special %}
+                                <span class="discount-badge">Пицца недели</span>
+                            {% endif %}
+                            <div class="price">
+                                {% if item.min_price %}
+                                    от {{ item.min_price|floatformat:2 }} <span class="nbrb-icon">BYN</span>
+                                {% else %}
+                                    {% trans "Цена не указана" %}
+                                {% endif %}
+                            </div>
+                            <a class="order-link" href="{% url 'app_catalog:item_detail' item.slug %}">{% trans "Подробнее" %}</a>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="legal-empty">
+                <h3>Упс.. Мы еще ничего не приготовили..</h3>
+            </div>
+        {% endif %}
+    </section>
+</div>
+{% endblock %}
+
+{% block footer_note %}{% trans "Выберите блюдо и оформите заказ онлайн." %}{% endblock %}
+{% block footer_actions %}
+<a href="{% url 'app_catalog:catalog' %}" class="legal-footer__cta legal-footer__cta--secondary">{% trans "Вернуться в каталог" %}</a>
+<a href="{% url 'app_home:home' %}" class="legal-footer__cta">{% trans "Заказать пиццу" %}</a>
+{% endblock %}

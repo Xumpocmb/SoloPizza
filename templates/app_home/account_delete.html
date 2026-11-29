@@ -16,6 +16,7 @@
 {% endblock %}
 
 {% block content %}
+<div class="legal-blocks">
 <article class="legal-doc">
     <section class="legal-doc__section">
         <h2>{% trans "1. В приложении Solo Pizza" %}</h2>
@@ -56,4 +57,10 @@
         <p>{% trans "Вопросы об удалении данных — через страницу контактов:" %} <a href="{% url 'app_home:contacts' %}">{% trans "Контакты" %}</a></p>
     </section>
 </article>
+</div>
+{% endblock %}
+
+{% block footer_note %}{% trans "Вопросы об удалении данных можно задать через форму обратной связи." %}{% endblock %}
+{% block footer_actions %}
+<a href="{% url 'app_home:feedback' %}" class="legal-footer__cta">{% trans "Написать нам" %}</a>
 {% endblock %}

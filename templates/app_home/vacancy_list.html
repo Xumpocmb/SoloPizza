@@ -55,9 +55,7 @@
 </div>
 {% endblock %}
 
-{% block page_footer %}
-<footer class="legal-footer">
-    <p class="legal-footer__note">{% trans "Не нашли подходящую вакансию?" %}</p>
-    <a href="{% url 'app_home:feedback' %}" class="legal-footer__cta">{% trans "Написать нам" %}</a>
-</footer>
+{% block footer_note %}{% trans "Не нашли подходящую вакансию?" %}{% endblock %}
+{% block footer_actions %}
+<a href="{% url 'app_home:feedback' %}" class="legal-footer__cta">{% trans "Написать нам" %}</a>
 {% endblock %}

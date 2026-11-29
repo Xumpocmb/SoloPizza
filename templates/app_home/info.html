@@ -93,3 +93,9 @@
 
 </div>
 {% endblock %}
+
+{% block footer_note %}{% trans "Узнайте подробнее о доставке и контактах нашей пиццерии." %}{% endblock %}
+{% block footer_actions %}
+<a href="{% url 'app_home:delivery' %}" class="legal-footer__cta legal-footer__cta--secondary">{% trans "Доставка" %}</a>
+<a href="{% url 'app_home:contacts' %}" class="legal-footer__cta">{% trans "Наши контакты" %}</a>
+{% endblock %}
