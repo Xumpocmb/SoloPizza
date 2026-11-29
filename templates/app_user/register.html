@@ -1,6 +1,5 @@
-{% extends 'base.html' %}
-{% load static %}
-{% load user_filters %}
+{% extends 'app_home/legal_base.html' %}
+{% load static i18n user_filters %}
 
 {% block title %}Регистрация - Solo Pizza{% endblock %}
 {% block meta_description %}Регистрация в Solo Pizza - создайте аккаунт для удобного заказа пиццы, отслеживания доставки и получения персональных скидок.{% endblock %}
@@ -8,80 +7,80 @@
 {% block og_description %}Регистрация в Solo Pizza - создайте аккаунт для удобного заказа пиццы, отслеживания доставки и получения персональных скидок.{% endblock %}
 {% block twitter_description %}Регистрация в Solo Pizza - создайте аккаунт для удобного заказа пиццы, отслеживания доставки и получения персональных скидок.{% endblock %}
 
+{% block body_class %}s-legal s-auth-page s-register{% endblock %}
 
-{% block body_class %}s-auth{% endblock %}
+{% block eyebrow %}<p class="legal-header__eyebrow">Регистрация</p>{% endblock %}
+{% block page_title %}Регистрация{% endblock %}
+{% block lead %}
+<p class="legal-lead">Создайте аккаунт для удобного заказа пиццы, отслеживания доставки и получения персональных скидок.</p>
+{% endblock %}
 
-{% block main %}
-    <main>
-        <div class="auth_container">
-            <div class="auth_form_wrapper">
-                <h1 class="auth_form_title">Регистрация</h1>
-                <div class="register-link">
-                    <p><strong>Быстрая регистрация через социальные сети:</strong>
-                        <br>(регистрация не обязательна)</p>
-                    <a href="{% url 'google_login' %}" class="google-login-btn"><i class="fab fa-google"></i>Войти через Google</a>
-                    <p>или зарегистрируйтесь на сайте:</p>
-                </div>
-                <form class="auth_form" action="{% url 'app_user:register' %}" method="post">
-                    {% csrf_token %}
+{% block content %}
+<div class="legal-blocks">
+    <section class="legal-block auth-card">
+        <h2 class="legal-block__title auth-card__title">Регистрация</h2>
 
-                    <!-- Общие ошибки -->
-                    {% if form.non_field_errors %}
-                        <div class="error">
-                            {{ form.non_field_errors }}
-                        </div>
-                    {% endif %}
-
-                    <!-- Поле "Имя пользователя" -->
-                    <label for="{{ form.username.id_for_label }}">Имя пользователя:</label>
-                    {{ form.username|add_class:"form-control" }}
-                    {% if form.username.errors %}
-                        <div class="error">
-                            {{ form.username.errors }}
-                        </div>
-                    {% endif %}
-
-                    <!-- Поле "Пароль" -->
-                    <label for="{{ form.password1.id_for_label }}">Пароль:</label>
-                    {{ form.password1|add_class:"form-control" }}
-                    {% if form.password1.errors %}
-                        <div class="error">
-                            {{ form.password1.errors }}
-                        </div>
-                    {% endif %}
-
-                    <!-- Поле "Повторите пароль" -->
-                    <label for="{{ form.password2.id_for_label }}">Повторите пароль:</label>
-                    {{ form.password2|add_class:"form-control" }}
-                    {% if form.password2.errors %}
-                        <div class="error">
-                            {{ form.password2.errors }}
-                        </div>
-                    {% endif %}
-
-                    <!-- Согласие на обработку персональных данных -->
-                    <div class="form-group">
-                        <label for="{{ form.consent.id_for_label }}">{{ form.consent.label }}</label>
-                        {{ form.consent }}
-                        {% if form.consent.errors %}
-                            <div class="error">
-                                {{ form.consent.errors }}
-                            </div>
-                        {% endif %}
-                    </div>
-
-                    <!-- Кнопка отправки -->
-                    <button class="register-button btn-primary" type="submit">Зарегистрироваться</button>
-                </form>
-
-                <!-- Ссылка на авторизацию -->
-                <div class="register-link">
-                    <p>Уже есть аккаунт?</p>
-                    <a href="{% url 'app_user:login' %}" class="register-site-btn">Войти на сайт</a>
-                </div>
-            </div>
+        <div class="auth-card__social">
+            <p class="auth-card__hint"><strong>Быстрая регистрация через социальные сети:</strong><br>(регистрация не обязательна)</p>
+            <a href="{% url 'google_login' %}" class="auth-social">
+                <i class="fab fa-google" aria-hidden="true"></i>
+                <span>Войти через Google</span>
+            </a>
+            <p class="auth-card__hint">или зарегистрируйтесь на сайте:</p>
         </div>
-    </main>
 
+        <form class="auth-form" action="{% url 'app_user:register' %}" method="post">
+            {% csrf_token %}
 
+            {% if form.non_field_errors %}
+                <div class="auth-form__error">{{ form.non_field_errors }}</div>
+            {% endif %}
+
+            <div class="auth-form__field">
+                <label for="{{ form.username.id_for_label }}">Имя пользователя:</label>
+                {{ form.username|add_class:"form-control" }}
+                {% if form.username.errors %}
+                    <div class="auth-form__error">{{ form.username.errors }}</div>
+                {% endif %}
+            </div>
+
+            <div class="auth-form__field">
+                <label for="{{ form.password1.id_for_label }}">Пароль:</label>
+                {{ form.password1|add_class:"form-control" }}
+                {% if form.password1.errors %}
+                    <div class="auth-form__error">{{ form.password1.errors }}</div>
+                {% endif %}
+            </div>
+
+            <div class="auth-form__field">
+                <label for="{{ form.password2.id_for_label }}">Повторите пароль:</label>
+                {{ form.password2|add_class:"form-control" }}
+                {% if form.password2.errors %}
+                    <div class="auth-form__error">{{ form.password2.errors }}</div>
+                {% endif %}
+            </div>
+
+            <div class="auth-form__consent">
+                {{ form.consent|add_class:"auth-checkbox" }}
+                <label for="{{ form.consent.id_for_label }}">{{ form.consent.label }}</label>
+                {% if form.consent.errors %}
+                    <div class="auth-form__error">{{ form.consent.errors }}</div>
+                {% endif %}
+            </div>
+
+            <button class="auth-form__submit" type="submit">Зарегистрироваться</button>
+        </form>
+
+        <div class="auth-card__footer">
+            <p>Уже есть аккаунт?</p>
+            <a href="{% url 'app_user:login' %}" class="auth-card__link">Войти на сайт</a>
+        </div>
+    </section>
+</div>
+{% endblock %}
+
+{% block footer_note %}Регистрация в Solo Pizza - создайте аккаунт для удобного заказа пиццы и отслеживания доставки.{% endblock %}
+{% block footer_actions %}
+<a href="{% url 'app_user:login' %}" class="legal-footer__cta legal-footer__cta--secondary">{% trans "Вход" %}</a>
+<a href="{% url 'app_catalog:catalog' %}" class="legal-footer__cta">В каталог</a>
 {% endblock %}

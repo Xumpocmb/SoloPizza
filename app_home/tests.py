@@ -906,6 +906,27 @@ class AppHomeUnifiedLayoutTests(TestCase):
     def test_certificate_check_layout(self):
         self.assert_unified_layout(reverse('app_home:certificate_check'), 'app_home/certificates/check_certificate.html')
 
+    def test_404_layout(self):
+        response = self.client.get('/page-that-does-not-exist/')
+
+        self.assertEqual(response.status_code, 404)
+        self.assertTemplateUsed(response, '404.html')
+        self.assertTemplateUsed(response, 'app_home/legal_base.html')
+        self.assertContains(response, '<link rel="canonical"', status_code=404)
+
+        html = response.content.decode()
+        positions = []
+        for marker in self.SKELETON:
+            self.assertIn(marker, html, f'404: отсутствует {marker}')
+            positions.append(html.index(marker))
+        self.assertEqual(positions, sorted(positions), '404: нарушен порядок DOM-каркаса')
+
+        self.assertContains(
+            response, 'class="legal-block error-page"', status_code=404
+        )
+        self.assertContains(response, 'Вернуться на главную', status_code=404)
+        self.assertNotContains(response, 'class="content-404"', status_code=404)
+
     def test_forms_share_field_markup_on_errors(self):
         """Ошибки обеих форм обёрнуты в одинаковую DOM-структуру поля."""
         vacancy_url = reverse('app_home:vacancy_apply', args=[self.vacancy.id])

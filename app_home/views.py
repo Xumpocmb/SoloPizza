@@ -404,7 +404,11 @@ def handler404(request, exception):
     """
     Custom 404 handler to serve a styled 404 page.
     """
-    return render(request, "404.html", status=404)
+    breadcrumbs = [
+        {"title": _("Главная"), "url": reverse("app_home:home")},
+        {"title": "404", "url": "#"},
+    ]
+    return render(request, "404.html", {"breadcrumbs": breadcrumbs}, status=404)
 
 
 def account_delete(request):

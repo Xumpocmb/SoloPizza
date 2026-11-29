@@ -1,24 +1,27 @@
-{% extends 'base.html' %}
-{% load static %}
+{% extends 'app_home/legal_base.html' %}
+{% load static i18n %}
 
 {% block title %}Страница не найдена (404) - Solo Pizza{% endblock %}
 
-{% block body_class %}s-404 s-promo{% endblock %}
+{% block body_class %}s-legal s-404-page{% endblock %}
 
-{% block main %}
-<main>
-    <section class="promo-section">
-        <div class="container">
-            <div class="content-404">
-                <h1 class="title-404">404</h1>
-                <p class="subtitle-404">Упс! Страница не найдена.</p>
-                <p class="description-404">
-                    Похоже, мы не можем найти то, что вы ищете.
-                    Возможно, страница была перемещена или удалена.
-                </p>
-                <a href="{% url 'app_home:home' %}" class="btn btn-primary btn-404">Вернуться на главную</a>
-            </div>
-        </div>
+{% block eyebrow %}<p class="legal-header__eyebrow">404</p>{% endblock %}
+{% block page_title %}Упс! Страница не найдена.{% endblock %}
+{% block lead %}
+<p class="legal-lead">Похоже, мы не можем найти то, что вы ищете. Возможно, страница была перемещена или удалена.</p>
+{% endblock %}
+
+{% block content %}
+<div class="legal-blocks">
+    <section class="legal-block error-page">
+        <div class="error-page__code" aria-hidden="true">404</div>
+        <a href="{% url 'app_home:home' %}" class="error-page__link">Вернуться на главную</a>
     </section>
-</main>
+</div>
+{% endblock %}
+
+{% block footer_note %}Проверьте адрес страницы или выберите блюдо в каталоге.{% endblock %}
+{% block footer_actions %}
+<a href="{% url 'app_home:home' %}" class="legal-footer__cta legal-footer__cta--secondary">{% trans "Главная" %}</a>
+<a href="{% url 'app_catalog:catalog' %}" class="legal-footer__cta">В каталог</a>
 {% endblock %}

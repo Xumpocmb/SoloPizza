@@ -1,6 +1,5 @@
-{% extends 'base.html' %}
-{% load static %}
-{% load user_filters %}
+{% extends 'app_home/legal_base.html' %}
+{% load static i18n user_filters %}
 
 {% block title %}Вход в личный кабинет - Solo Pizza{% endblock %}
 {% block meta_description %}Вход в личный кабинет Solo Pizza - авторизуйтесь для доступа к истории заказов, избранным товарам и персональным скидкам.{% endblock %}
@@ -8,60 +7,69 @@
 {% block og_description %}Вход в личный кабинет Solo Pizza - авторизуйтесь для доступа к истории заказов, избранным товарам и персональным скидкам.{% endblock %}
 {% block twitter_description %}Вход в личный кабинет Solo Pizza - авторизуйтесь для доступа к истории заказов, избранным товарам и персональным скидкам.{% endblock %}
 
-{% block body_class %}s-auth{% endblock %}
+{% block body_class %}s-legal s-auth-page s-login{% endblock %}
 
-{% block main %}
-    <main>
-        <div class="auth_container">
-            <div class="auth_form_wrapper">
-                <h2 class="auth_form_title">Вход</h2>
-                <div class="register-link">
-                    <p><strong>Быстрый вход через социальные сети:</strong></p>
-                    <a href="{% url 'google_login' %}" class="google-login-btn"><i class="fab fa-google"></i>Войти через Google</a>
-                    <p>или используйте логин и пароль от сайта:</p>
-                </div>
-                <form class="auth_form" action="{% url 'app_user:login' %}{% if request.GET.next %}?next={{ request.GET.next }}{% endif %}" method="post">
-                    {% csrf_token %}
-                    {% if request.GET.next %}
-                        <input type="hidden" name="next" value="{{ request.GET.next }}">
-                    {% endif %}
-                    <label for="{{ form.username.id_for_label }}">Имя пользователя:</label>
-                    {{ form.username|add_class:"form-control" }}
-                    {% if form.username.errors %}
-                        <div class="error">
-                            {{ form.username.errors }}
-                        </div>
-                    {% endif %}
-
-                    <!-- Поле "Пароль" -->
-                    <label for="{{ form.password.id_for_label }}">Пароль:</label>
-                    {{ form.password|add_class:"form-control" }}
-                    {% if form.password.errors %}
-                        <div class="error">
-                            {{ form.password.errors }}
-                        </div>
-                    {% endif %}
-
-                    <!-- Общие ошибки формы -->
-                    {% if form.non_field_errors %}
-                        <div class="error">
-                            {{ form.non_field_errors }}
-                        </div>
-                    {% endif %}
-
-                    <!-- Кнопка отправки -->
-                    <button class="register-button" type="submit">Войти</button>
-                </form>
-                <!-- Ссылка на регистрацию -->
-                <div class="register-link">
-                    <p>Ещё не зарегистрированы?</p>
-                    <a href="{% url 'app_user:register' %}" class="register-site-btn">Зарегистрироваться на сайте</a>
-                </div>
-
-            </div>
-
-        </div>
-    </main>
-
+{% block eyebrow %}<p class="legal-header__eyebrow">{% trans "Вход" %}</p>{% endblock %}
+{% block page_title %}Вход в личный кабинет{% endblock %}
+{% block lead %}
+<p class="legal-lead">Войдите, чтобы получить доступ к истории заказов, избранным товарам и персональным скидкам.</p>
 {% endblock %}
 
+{% block content %}
+<div class="legal-blocks">
+    <section class="legal-block auth-card">
+        <h2 class="legal-block__title auth-card__title">{% trans "Вход" %}</h2>
+
+        <div class="auth-card__social">
+            <p class="auth-card__hint"><strong>Быстрый вход через социальные сети:</strong></p>
+            <a href="{% url 'google_login' %}" class="auth-social">
+                <i class="fab fa-google" aria-hidden="true"></i>
+                <span>Войти через Google</span>
+            </a>
+            <p class="auth-card__hint">или используйте логин и пароль от сайта:</p>
+        </div>
+
+        <form class="auth-form"
+              action="{% url 'app_user:login' %}{% if request.GET.next %}?next={{ request.GET.next }}{% endif %}"
+              method="post">
+            {% csrf_token %}
+            {% if request.GET.next %}
+                <input type="hidden" name="next" value="{{ request.GET.next }}">
+            {% endif %}
+
+            <div class="auth-form__field">
+                <label for="{{ form.username.id_for_label }}">Имя пользователя:</label>
+                {{ form.username|add_class:"form-control" }}
+                {% if form.username.errors %}
+                    <div class="auth-form__error">{{ form.username.errors }}</div>
+                {% endif %}
+            </div>
+
+            <div class="auth-form__field">
+                <label for="{{ form.password.id_for_label }}">Пароль:</label>
+                {{ form.password|add_class:"form-control" }}
+                {% if form.password.errors %}
+                    <div class="auth-form__error">{{ form.password.errors }}</div>
+                {% endif %}
+            </div>
+
+            {% if form.non_field_errors %}
+                <div class="auth-form__error">{{ form.non_field_errors }}</div>
+            {% endif %}
+
+            <button class="auth-form__submit" type="submit">Войти</button>
+        </form>
+
+        <div class="auth-card__footer">
+            <p>Ещё не зарегистрированы?</p>
+            <a href="{% url 'app_user:register' %}" class="auth-card__link">Зарегистрироваться на сайте</a>
+        </div>
+    </section>
+</div>
+{% endblock %}
+
+{% block footer_note %}Вход в личный кабинет Solo Pizza - авторизуйтесь для доступа к истории заказов и персональным скидкам.{% endblock %}
+{% block footer_actions %}
+<a href="{% url 'app_catalog:catalog' %}" class="legal-footer__cta legal-footer__cta--secondary">В каталог</a>
+<a href="{% url 'app_user:register' %}" class="legal-footer__cta">Регистрация</a>
+{% endblock %}

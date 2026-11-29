@@ -4,6 +4,8 @@ from django.contrib.auth import logout
 from django.contrib.auth.forms import AuthenticationForm
 from app_user.forms import ConsentUserCreationForm
 from django.shortcuts import redirect, render
+from django.urls import reverse
+from django.utils.translation import gettext as _
 
 from app_cart.models import CartItem
 from app_cart.session_cart import SessionCart
@@ -19,7 +21,15 @@ def register_view(request):
             return redirect("app_user:login")
     else:
         form = ConsentUserCreationForm()
-    return render(request, "app_user/register.html", {"form": form})
+    breadcrumbs = [
+        {"title": _("Главная"), "url": reverse("app_home:home")},
+        {"title": _("Регистрация"), "url": "#"},
+    ]
+    return render(
+        request,
+        "app_user/register.html",
+        {"form": form, "breadcrumbs": breadcrumbs},
+    )
 
 
 def login_view(request):
@@ -60,7 +70,15 @@ def login_view(request):
                 form.add_error(None, "Неверное имя пользователя или пароль.")
     else:
         form = AuthenticationForm()
-    return render(request, "app_user/login.html", {"form": form})
+    breadcrumbs = [
+        {"title": _("Главная"), "url": reverse("app_home:home")},
+        {"title": _("Вход"), "url": "#"},
+    ]
+    return render(
+        request,
+        "app_user/login.html",
+        {"form": form, "breadcrumbs": breadcrumbs},
+    )
 
 
 def logout_view(request):
