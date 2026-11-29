@@ -766,15 +766,14 @@ class OrderUnifiedLayoutTests(TestCase):
         )
         self.assertContains(response, 'class="legal-blocks checkout-layout"')
         self.assertContains(response, "Подтвердить заказ")
+        self.assertContains(response, 'class="partner-checkbox-container"')
+        self.assertContains(response, 'class="consent-checkbox-container"')
+        self.assertContains(response, 'class="consent-checkbox"')
+        self.assertContains(response, 'for="id_consent"')
+        self.assertContains(response, 'class="legal-form__note"')
+        self.assertContains(response, f'href="{reverse("app_home:privacy")}" target="_blank"')
 
     def test_order_list_layout(self):
-        response = self.assert_unified_layout(
-            reverse("app_order:order_list"), "app_order/order_list.html"
-        )
-        self.assertContains(response, 'class="legal-blocks order-list-layout"')
-        self.assertContains(response, "Поиск по ID, имени или телефону")
-
-    def test_order_detail_layout(self):
         order = Order.objects.create(
             branch=self.branch,
             customer_name="Иван",
@@ -784,9 +783,57 @@ class OrderUnifiedLayoutTests(TestCase):
         )
 
         response = self.assert_unified_layout(
+            reverse("app_order:order_list"), "app_order/order_list.html"
+        )
+        self.assertContains(response, 'class="legal-blocks order-list-layout"')
+        self.assertContains(response, "Поиск по ID, имени или телефону")
+        self.assertContains(response, 'class="orders-list"')
+        self.assertContains(response, f'class="order-card status-{order.status}"')
+        self.assertContains(response, 'class="order-card__actions"')
+        self.assertContains(response, reverse("app_order:order_detail", args=[order.id]))
+        self.assertContains(response, 'class="status-select status-new"')
+        self.assertNotContains(response, 'class="table-header"')
+
+    def test_order_detail_layout(self):
+        order = Order.objects.create(
+            branch=self.branch,
+            customer_name="Иван",
+            phone_number="+375291112233",
+            delivery_type="delivery",
+            payment_method="cash",
+        )
+        category = Category.objects.create(name="Пицца", slug="pizza")
+        category.branch.add(self.branch)
+        product = Product.objects.create(
+            name="Пепперони", slug="pepperoni", category=category
+        )
+        variant = ProductVariant.objects.create(
+            product=product, price=Decimal("12.50")
+        )
+        OrderItem.objects.create(
+            order=order, product=product, variant=variant, quantity=2
+        )
+
+        response = self.assert_unified_layout(
             reverse("app_order:order_detail", args=[order.id]),
             "app_order/order_detail.html",
         )
         self.assertContains(response, 'class="legal-blocks order-detail-layout"')
         self.assertContains(response, "Состав заказа")
         self.assertContains(response, "Итого к оплате:")
+        self.assertContains(response, 'class="detail-header-meta"')
+        self.assertContains(response, 'class="detail-action"')
+        self.assertContains(response, 'class="legal-block detail-items-panel"')
+        self.assertContains(response, 'class="detail-item"')
+        self.assertContains(response, 'class="detail-row"')
+        self.assertContains(response, 'class="detail-totals"')
+        self.assertContains(
+            response, 'class="detail-total__row detail-total__row--grand"'
+        )
+        self.assertContains(response, 'id="editOrderBtn"')
+        self.assertContains(response, 'id="editOrderForm"')
+        self.assertContains(response, 'id="viewOrderDetails"')
+        self.assertContains(response, 'id="address-field"')
+        self.assertContains(response, 'id="split-payment-fields"')
+        self.assertNotContains(response, 'class="summary-row"')
+        self.assertNotContains(response, 'class="order-items"')

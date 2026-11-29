@@ -148,10 +148,17 @@
 
             <div class="form-section">
                 <h2 class="legal-block__title section-title">{% trans "Согласие на обработку персональных данных" %}</h2>
-                <div class="form-group">
-                    {{ form.consent }}
+                <div class="form-group consent-checkbox-group">
+                    <div class="consent-checkbox-container">
+                        {{ form.consent }}
+                        <label for="{{ form.consent.id_for_label }}">{{ form.consent.label }}</label>
+                    </div>
                     {{ form.consent.errors }}
                 </div>
+                <p class="legal-form__note">
+                    {% trans "Отправляя заказ, вы принимаете" %}
+                    <a href="{% url 'app_home:privacy' %}" target="_blank" rel="noopener noreferrer">{% trans "Политику обработки персональных данных" %}</a>.
+                </p>
             </div>
 
             <div class="form-actions">

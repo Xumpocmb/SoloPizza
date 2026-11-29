@@ -54,34 +54,22 @@
         </form>
     </div>
 
-    <!-- Таблица заказов -->
+    <!-- Список заказов: карточки вместо таблицы -->
     <div class="legal-block orders-block">
-        <div class="orders-table">
-            <div class="table-header">
-                <div class="header-cell">ID</div>
-                <div class="header-cell">{% trans "Имя" %}</div>
-                <div class="header-cell">{% trans "Статус" %}</div>
-                <div class="header-cell">{% trans "Оплата" %}</div>
-                {% if request.user.is_staff %}
-                    <div class="header-cell">{% trans "Филиал" %}</div>
-                {% endif %}
-                <div class="header-cell">{% trans "Детали" %}</div>
-                {% if request.user.is_staff or request.user.is_superuser %}
-                    <div class="header-cell">{% trans "Чек" %}</div>
-                    <div class="header-cell">{% trans "Фастфуд" %}</div>
-                {% endif %}
-            </div>
-
+        <div class="orders-list">
             {% for order in page_obj %}
-                <div class="table-row status-{{ order.status }}">
-                    <div class="table-cell" data-label="ID">#{{ order.print_number }}</div>
-                    <div class="table-cell" data-label="{% trans "Имя" %}">{{ order.customer_name }}</div>
-                    <div class="table-cell" data-label="{% trans "Статус" %}">
+                <article class="order-card status-{{ order.status }}">
+                    <div class="order-card__head">
+                        <div class="order-card__id">
+                            <h2 class="order-card__number">#{{ order.print_number }}</h2>
+                            <span class="order-card__date">{{ order.created_at|date:'d.m.Y H:i' }}</span>
+                            <span class="order-status order-status--{{ order.status }}">{{ order.get_status_display }}</span>
+                        </div>
                         {% if request.user.is_staff %}
-                            <form method="post" action="{% url 'app_order:update_order_status' order.id %}">
+                            <form method="post" action="{% url 'app_order:update_order_status' order.id %}" class="order-card__status-form status-form">
                                 {% csrf_token %}
                                 <select name="status" class="status-select status-{{ order.status }}"
-                                        onchange="this.form.submit()" required>
+                                        onchange="this.form.submit()" aria-label="{% trans 'Статус' %}" required>
                                     {% for status in order.STATUS_CHOICES %}
                                         <option value="{{ status.0 }}"
                                                 {% if order.status == status.0 %}selected{% endif %}
@@ -91,75 +79,97 @@
                                     {% endfor %}
                                 </select>
                             </form>
-                        {% else %}
-                            <span class="status-badge {{ order.status }}">
-                                {{ order.get_status_display }}
+                        {% endif %}
+                    </div>
+
+                    <div class="order-card__body">
+                        <div class="order-card__field">
+                            <span class="order-card__label">{% trans "Имя" %}</span>
+                            <span class="order-card__value">{{ order.customer_name }}</span>
+                        </div>
+                        <div class="order-card__field">
+                            <span class="order-card__label">{% trans "Телефон:" %}</span>
+                            <span class="order-card__value">{{ order.phone_number }}</span>
+                        </div>
+                        <div class="order-card__field">
+                            <span class="order-card__label">{% trans "Способ получения" %}</span>
+                            <span class="order-card__value">{{ order.get_delivery_type_display }}</span>
+                        </div>
+                        <div class="order-card__field">
+                            <span class="order-card__label">{% trans "Оплата" %}</span>
+                            <span class="order-card__value">
+                                {% if order.payment_status %}
+                                    <span class="payment-paid">{% trans "Оплачено" %}</span>
+                                {% else %}
+                                    <span class="payment-unpaid">{% trans "Не оплачено" %}</span>
+                                {% endif %}
                             </span>
-                        {% endif %}
-                    </div>
-                    <div class="table-cell" data-label="{% trans "Оплата" %}">
-                        {% if order.payment_status %}
-                            <span class="payment-paid">{% trans "Оплачено" %}</span>
-                        {% else %}
-                            <span class="payment-unpaid">{% trans "Не оплачено" %}</span>
-                        {% endif %}
-                    </div>
-                    {% if request.user.is_staff %}
-                        <div class="table-cell" data-label="{% trans "Филиал" %}">
-                            <div class="branch-info">
-                                <span class="branch-name">{{ order.branch.name }}</span>
-                                <button type="button" class="change-order-branch-btn" onclick="toggleOrderBranchSelector('order-branch-{{ order.id }}')">
-                                    <i class="fas fa-edit"></i>
-                                </button>
-                            </div>
-                            <div id="order-branch-{{ order.id }}" class="order-branch-selector" style="display: none;">
-                                <form method="post" action="{% url 'app_order:update_order_branch' order.id %}">
-                                    {% csrf_token %}
-                                    <select name="branch_id" class="branch-select">
-                                        {% for branch in branches %}
-                                            <option value="{{ branch.id }}" {% if branch.id == order.branch.id %}selected{% endif %}>
-                                                {{ branch.name }}
-                                            </option>
-                                        {% endfor %}
-                                    </select>
-                                    <div class="branch-selector-buttons">
-                                        <button type="submit" class="apply-branch-btn">OK</button>
-                                        <button type="button" class="cancel-branch-btn" onclick="toggleOrderBranchSelector('order-branch-{{ order.id }}')">
-                                            <i class="fas fa-times"></i>
+                        </div>
+                        <div class="order-card__field">
+                            <span class="order-card__label">{% trans "Итого к оплате:" %}</span>
+                            <span class="order-card__value order-card__value--total">{{ order.total_price|floatformat:2 }} руб.</span>
+                        </div>
+                        {% if request.user.is_staff %}
+                            <div class="order-card__field order-card__field--branch">
+                                <span class="order-card__label">{% trans "Филиал" %}</span>
+                                <div class="order-card__value">
+                                    <div class="branch-info">
+                                        <span class="branch-name">{{ order.branch.name }}</span>
+                                        <button type="button" class="change-order-branch-btn" onclick="toggleOrderBranchSelector('order-branch-{{ order.id }}')" title="{% trans 'Филиал' %}">
+                                            <i class="fas fa-edit"></i>
                                         </button>
                                     </div>
-                                </form>
+                                    <div id="order-branch-{{ order.id }}" class="order-branch-selector" style="display: none;">
+                                        <form method="post" action="{% url 'app_order:update_order_branch' order.id %}">
+                                            {% csrf_token %}
+                                            <select name="branch_id" class="branch-select">
+                                                {% for branch in branches %}
+                                                    <option value="{{ branch.id }}" {% if branch.id == order.branch.id %}selected{% endif %}>
+                                                        {{ branch.name }}
+                                                    </option>
+                                                {% endfor %}
+                                            </select>
+                                            <div class="branch-selector-buttons">
+                                                <button type="submit" class="apply-branch-btn">OK</button>
+                                                <button type="button" class="cancel-branch-btn" onclick="toggleOrderBranchSelector('order-branch-{{ order.id }}')">
+                                                    <i class="fas fa-times"></i>
+                                                </button>
+                                            </div>
+                                        </form>
+                                    </div>
+                                </div>
                             </div>
-                        </div>
-                    {% endif %}
-                    <div class="table-cell actions-cell" data-label="{% trans "Детали" %}">
-                        <a href="{% url 'app_order:order_detail' order.id %}"
-                           class="view-button"
-                           title="{% trans "Просмотреть" %}">
-                            <i class="fas fa-eye"></i>
-                        </a>
+                        {% endif %}
                     </div>
-                    {% if request.user.is_staff or request.user.is_superuser %}
-                        <div class="table-cell" data-label="{% trans "Чек" %}">
+
+                    <div class="order-card__actions">
+                        <a href="{% url 'app_order:order_detail' order.id %}"
+                           class="order-card__action order-card__action--primary"
+                           title="{% trans 'Просмотреть' %}">
+                            <i class="fas fa-eye"></i>
+                            <span>{% trans "Подробнее" %}</span>
+                        </a>
+                        {% if request.user.is_staff or request.user.is_superuser %}
                             <a href="{% url 'app_order:print_non_fastfood_check' order.id %}"
                                target="_blank"
-                               class="pdf-button"
-                               title="{% trans "Скачать чек" %}">
+                               class="order-card__action"
+                               title="{% trans 'Скачать чек' %}">
                                 <i class="fas fa-file-pdf"></i>
+                                <span>{% trans "Чек" %}</span>
                             </a>
-                        </div>
-                        <div class="table-cell" data-label="{% trans "Фастфуд/Соусы/Бургеры" %}">
                             <a href="{% url 'app_order:print_fastfood_check' order.id %}"
                                target="_blank"
-                               class="pdf-button"
-                               title="{% trans "Скачать чек фастфуда, соусов и бургеров" %}">
+                               class="order-card__action"
+                               title="{% trans 'Скачать чек фастфуда, соусов и бургеров' %}">
                                 <i class="fas fa-file-pdf"></i>
+                                <span>{% trans "Фастфуд" %}</span>
                             </a>
-                        </div>
-                    {% endif %}
-                </div>
+                        {% endif %}
+                    </div>
+                </article>
             {% empty %}
                 <div class="no-orders">
+                    <i class="fas fa-receipt" aria-hidden="true"></i>
                     <p>{% trans "Заказы не найдены" %}</p>
                 </div>
             {% endfor %}

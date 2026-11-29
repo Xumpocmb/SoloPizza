@@ -6393,21 +6393,25 @@ body.params-modal-active {
 }
 
 
-/* Стили для блока скидки партнера */
+/* Чекбоксы оформления заказа: партнёр и согласие на обработку данных */
 :where(.s-checkout) .partner-discount-group {
     margin-top: 10px;
 }
 
 
-:where(.s-checkout) .partner-checkbox-container {
+:where(.s-checkout) .partner-checkbox-container,
+:where(.s-checkout) .consent-checkbox-container {
     display: flex;
     align-items: center;
+    justify-content: flex-start;
+    text-align: left;
     margin-bottom: 10px;
 }
 
 
 /* Сам инпут: без этих правил остаётся голым системным checkbox */
-:where(.s-checkout) .partner-checkbox {
+:where(.s-checkout) .partner-checkbox,
+:where(.s-checkout) .consent-checkbox {
     appearance: none;
     -webkit-appearance: none;
     width: 20px;
@@ -6428,18 +6432,28 @@ body.params-modal-active {
 }
 
 
-:where(.s-checkout) .partner-checkbox:hover {
+:where(.s-checkout) .partner-checkbox:hover,
+:where(.s-checkout) .consent-checkbox:hover {
     border-color: var(--accent-color);
 }
 
 
-:where(.s-checkout) .partner-checkbox:checked {
+:where(.s-checkout) .partner-checkbox:focus-visible,
+:where(.s-checkout) .consent-checkbox:focus-visible {
+    outline: 2px solid var(--accent-color);
+    outline-offset: 2px;
+}
+
+
+:where(.s-checkout) .partner-checkbox:checked,
+:where(.s-checkout) .consent-checkbox:checked {
     border-color: var(--accent-color);
     background-color: var(--accent-color);
 }
 
 
-:where(.s-checkout) .partner-checkbox:checked::after {
+:where(.s-checkout) .partner-checkbox:checked::after,
+:where(.s-checkout) .consent-checkbox:checked::after {
     content: '';
     position: absolute;
     top: 50%;
@@ -6452,12 +6466,14 @@ body.params-modal-active {
 }
 
 
-:where(.s-checkout) .partner-checkbox-container label {
+:where(.s-checkout) .partner-checkbox-container label,
+:where(.s-checkout) .consent-checkbox-container label {
     display: inline-block;
     margin-left: 10px;
     margin-bottom: 0;
     font-weight: 500;
     cursor: pointer;
+    text-align: left;
 }
 
 
@@ -10873,5 +10889,842 @@ body.params-modal-active {
 @media (max-width: 992px) {
     :where(.s-legal.s-order-list) .orders-block {
         overflow-x: auto;
+    }
+}
+
+
+/* ==== Список заказов: карточки вместо таблицы ====
+   Новые классы не пересекаются со старыми .table-*, поэтому
+   старые правила таблицы не влияют на карточки. */
+.s-legal.s-order-list .order-controls {
+    margin-bottom: 18px;
+}
+
+.s-legal.s-order-list .search-form {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(240px, 300px);
+    gap: 12px;
+    align-items: stretch;
+}
+
+.s-legal.s-order-list .search-group,
+.s-legal.s-order-list .filter-group {
+    min-width: 0;
+}
+
+.s-legal.s-order-list .search-input {
+    min-width: 0;
+    height: 44px;
+    border-color: var(--divider-color);
+    font-size: 1rem;
+}
+
+.s-legal.s-order-list .search-button,
+.s-legal.s-order-list .filter-button {
+    min-height: 44px;
+    padding: 0 16px;
+    border-radius: var(--legal-radius-sm);
+}
+
+.s-legal.s-order-list .status-filter {
+    height: 44px;
+    border-color: var(--divider-color);
+    font-size: 1rem;
+}
+
+.s-legal.s-order-list .orders-block {
+    padding: clamp(16px, 2.5vw, 24px);
+    overflow: visible;
+}
+
+.s-legal.s-order-list .orders-list {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.s-legal.s-order-list .order-card {
+    --order-status-color: var(--accent-color);
+    --order-status-bg: var(--accent-color-rgba);
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 18px 20px;
+    border: 1px solid var(--divider-color);
+    border-left: 4px solid var(--order-status-color);
+    border-radius: var(--legal-radius-sm);
+    background: var(--card-bg);
+    box-shadow: 0 6px 18px rgba(15, 40, 25, 0.05);
+    transition: box-shadow 0.2s, transform 0.2s;
+}
+
+.s-legal.s-order-list .order-card:hover {
+    box-shadow: 0 12px 28px rgba(15, 40, 25, 0.1);
+}
+
+.s-legal.s-order-list .order-card.status-new {
+    --order-status-color: #2f80ed;
+    --order-status-bg: rgba(47, 128, 237, 0.12);
+}
+
+.s-legal.s-order-list .order-card.status-confirmed {
+    --order-status-color: #0e9f6e;
+    --order-status-bg: rgba(14, 159, 110, 0.12);
+}
+
+.s-legal.s-order-list .order-card.status-cooking {
+    --order-status-color: #e69100;
+    --order-status-bg: rgba(230, 145, 0, 0.14);
+}
+
+.s-legal.s-order-list .order-card.status-delivering {
+    --order-status-color: #8b5cf6;
+    --order-status-bg: rgba(139, 92, 246, 0.12);
+}
+
+.s-legal.s-order-list .order-card.status-completed {
+    --order-status-color: var(--accent-color);
+    --order-status-bg: var(--accent-color-rgba);
+}
+
+.s-legal.s-order-list .order-card.status-canceled {
+    --order-status-color: #dc3545;
+    --order-status-bg: rgba(220, 53, 69, 0.12);
+}
+
+.s-legal.s-order-list .order-card__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 16px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--divider-color);
+}
+
+.s-legal.s-order-list .order-card__id {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+    min-width: 0;
+}
+
+.s-legal.s-order-list .order-card__number {
+    margin: 0;
+    font-size: 1.25rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--text-color);
+}
+
+.s-legal.s-order-list .order-card__date {
+    color: var(--text-muted);
+    font-size: 0.85rem;
+}
+
+.s-legal.s-order-list .order-status {
+    display: inline-flex;
+    align-items: center;
+    padding: 5px 12px;
+    border-radius: 999px;
+    background: var(--order-status-bg);
+    color: var(--order-status-color);
+    font-size: 0.82rem;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.s-legal.s-order-list .order-card__status-form {
+    flex: 0 0 auto;
+    width: 168px;
+    max-width: 100%;
+    margin: 0;
+}
+
+.s-legal.s-order-list .order-card__status-form .status-select {
+    width: 100%;
+    height: 40px;
+    padding: 0 30px 0 12px;
+    border: 1px solid var(--order-status-color);
+    border-radius: 10px;
+    background-color: var(--card-bg);
+    color: var(--order-status-color);
+    font-size: 0.9rem;
+    font-weight: 600;
+}
+
+.s-legal.s-order-list .order-card__body {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px 20px;
+}
+
+.s-legal.s-order-list .order-card__field {
+    min-width: 0;
+}
+
+.s-legal.s-order-list .order-card__field--branch {
+    grid-column: span 2;
+}
+
+.s-legal.s-order-list .order-card__label {
+    display: block;
+    margin-bottom: 4px;
+    color: var(--text-muted);
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.s-legal.s-order-list .order-card__value {
+    display: block;
+    min-width: 0;
+    color: var(--text-color);
+    font-size: 0.96rem;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+}
+
+.s-legal.s-order-list .order-card__value--total {
+    font-weight: 700;
+    color: var(--accent-color);
+}
+
+.s-legal.s-order-list .order-card__field .branch-info {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 6px;
+}
+
+.s-legal.s-order-list .order-card__field .order-branch-selector {
+    width: 100%;
+    margin-top: 10px;
+    padding: 10px;
+    border: 1px solid var(--divider-color);
+    border-radius: 10px;
+    background: var(--hover-bg);
+}
+
+.s-legal.s-order-list .order-card__field .order-branch-selector form {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+}
+
+.s-legal.s-order-list .order-card__field .order-branch-selector .branch-select {
+    flex: 1 1 180px;
+    width: auto;
+    height: 40px;
+    margin: 0;
+    font-size: 1rem;
+}
+
+.s-legal.s-order-list .order-card__field .branch-selector-buttons {
+    display: inline-flex;
+    margin: 0;
+    gap: 6px;
+}
+
+.s-legal.s-order-list .order-card__field .branch-selector-buttons button {
+    min-height: 36px;
+}
+
+.s-legal.s-order-list .order-card__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding-top: 14px;
+    border-top: 1px solid var(--divider-color);
+}
+
+.s-legal.s-order-list .order-card__action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 40px;
+    padding: 8px 14px;
+    border: 1px solid var(--divider-color);
+    border-radius: 10px;
+    background: var(--card-bg);
+    color: var(--text-color);
+    font-size: 0.9rem;
+    font-weight: 600;
+    text-decoration: none;
+    transition: background-color 0.2s, border-color 0.2s, color 0.2s;
+}
+
+.s-legal.s-order-list .order-card__action:hover {
+    border-color: var(--accent-color);
+    color: var(--accent-color);
+    background: var(--hover-bg);
+}
+
+.s-legal.s-order-list .order-card__action--primary {
+    border-color: var(--accent-color);
+    background: var(--accent-color);
+    color: var(--button-text);
+}
+
+.s-legal.s-order-list .order-card__action--primary:hover {
+    border-color: #068a50;
+    background: #068a50;
+    color: var(--button-text);
+}
+
+.s-legal.s-order-list .no-orders {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: 44px 20px;
+    border: 1px dashed var(--divider-color);
+    border-radius: var(--legal-radius-sm);
+    background: transparent;
+    color: var(--text-muted);
+}
+
+.s-legal.s-order-list .no-orders i {
+    color: var(--accent-color);
+    font-size: 1.8rem;
+}
+
+.s-legal.s-order-list .no-orders p {
+    font-size: 1rem;
+}
+
+@media (max-width: 900px) {
+    .s-legal.s-order-list .search-form {
+        grid-template-columns: 1fr;
+    }
+
+    .s-legal.s-order-list .order-card__body {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .s-legal.s-order-list .order-card__field--branch {
+        grid-column: span 2;
+    }
+}
+
+@media (max-width: 560px) {
+    .s-legal.s-order-list .order-card {
+        gap: 12px;
+        padding: 16px;
+    }
+
+    .s-legal.s-order-list .order-card__head {
+        align-items: flex-start;
+    }
+
+    .s-legal.s-order-list .order-card__status-form {
+        width: 100%;
+    }
+
+    .s-legal.s-order-list .order-card__body {
+        grid-template-columns: 1fr;
+        gap: 12px;
+    }
+
+    .s-legal.s-order-list .order-card__field--branch {
+        grid-column: auto;
+    }
+
+    .s-legal.s-order-list .order-card__actions {
+        flex-direction: column;
+    }
+
+    .s-legal.s-order-list .order-card__action {
+        width: 100%;
+        min-height: 44px;
+    }
+
+    .s-legal.s-order-list .page-link {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 40px;
+        height: 40px;
+    }
+}
+
+
+/* ==== Детальная страница заказа: карточки ====
+   Повторяет язык списка заказов: те же пилюли статусов, мягкие
+   карточки и крупные кнопки. Старые .item-*/.summary-* здесь не нужны. */
+.s-legal.s-order-detail .order-detail-layout {
+    grid-template-columns: minmax(0, 1fr) minmax(320px, 380px);
+    align-items: start;
+}
+
+.s-legal.s-order-detail .detail-header-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 16px;
+    margin-top: 12px;
+    color: var(--text-muted);
+    font-size: 0.9rem;
+}
+
+.s-legal.s-order-detail .detail-header-meta__actions,
+.s-legal.s-order-detail .detail-header-meta__tags {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+}
+
+.s-legal.s-order-detail .detail-header-meta__tags {
+    padding: 8px 14px;
+    border: 1px solid var(--divider-color);
+    border-radius: var(--legal-radius-sm);
+    background: var(--card-bg);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
+    color: var(--text-color);
+}
+
+.s-legal.s-order-detail .detail-action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 40px;
+    padding: 8px 14px;
+    border: 1px solid var(--divider-color);
+    border-radius: 10px;
+    background: var(--card-bg);
+    color: var(--text-color);
+    font-size: 0.9rem;
+    font-weight: 600;
+    text-decoration: none;
+    transition: background-color 0.2s, border-color 0.2s, color 0.2s;
+}
+
+.s-legal.s-order-detail .detail-action:hover {
+    border-color: var(--accent-color);
+    background: var(--hover-bg);
+    color: var(--accent-color);
+}
+
+.s-legal.s-order-detail .order-status {
+    --order-status-color: var(--accent-color);
+    --order-status-bg: var(--accent-color-rgba);
+    display: inline-flex;
+    align-items: center;
+    padding: 5px 12px;
+    border-radius: 999px;
+    background: var(--order-status-bg);
+    color: var(--order-status-color);
+    font-size: 0.82rem;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.s-legal.s-order-detail .order-status--new {
+    --order-status-color: #2f80ed;
+    --order-status-bg: rgba(47, 128, 237, 0.12);
+}
+
+.s-legal.s-order-detail .order-status--confirmed {
+    --order-status-color: #0e9f6e;
+    --order-status-bg: rgba(14, 159, 110, 0.12);
+}
+
+.s-legal.s-order-detail .order-status--cooking {
+    --order-status-color: #e69100;
+    --order-status-bg: rgba(230, 145, 0, 0.14);
+}
+
+.s-legal.s-order-detail .order-status--delivering {
+    --order-status-color: #8b5cf6;
+    --order-status-bg: rgba(139, 92, 246, 0.12);
+}
+
+.s-legal.s-order-detail .order-status--completed {
+    --order-status-color: var(--accent-color);
+    --order-status-bg: var(--accent-color-rgba);
+}
+
+.s-legal.s-order-detail .order-status--canceled {
+    --order-status-color: #dc3545;
+    --order-status-bg: rgba(220, 53, 69, 0.12);
+}
+
+.s-legal.s-order-detail .detail-items-panel,
+.s-legal.s-order-detail .detail-summary {
+    padding: clamp(16px, 2.5vw, 24px);
+}
+
+.s-legal.s-order-detail .detail-items-panel .section-title,
+.s-legal.s-order-detail .detail-summary .section-title {
+    margin: 0 0 16px;
+    padding: 0;
+    border: 0;
+    font-size: 1.15rem;
+}
+
+.s-legal.s-order-detail .detail-items {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.s-legal.s-order-detail .detail-item {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 16px 18px;
+    border: 1px solid var(--divider-color);
+    border-radius: var(--legal-radius-sm);
+    background: var(--card-bg);
+    box-shadow: 0 6px 18px rgba(15, 40, 25, 0.05);
+}
+
+.s-legal.s-order-detail .detail-item__head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--divider-color);
+}
+
+.s-legal.s-order-detail .detail-item__title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    font-size: 1.1rem;
+    font-weight: 700;
+    line-height: 1.35;
+}
+
+.s-legal.s-order-detail .detail-badge {
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: var(--accent-color-rgba);
+    color: var(--accent-color);
+    font-size: 0.75rem;
+    font-weight: 700;
+}
+
+.s-legal.s-order-detail .delete-item-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    background: var(--hover-bg);
+    color: var(--text-muted);
+}
+
+.s-legal.s-order-detail .delete-item-btn:hover {
+    color: #dc3545;
+    background: rgba(220, 53, 69, 0.12);
+}
+
+.s-legal.s-order-detail .detail-item__content {
+    display: grid;
+    grid-template-columns: 72px minmax(0, 1fr) auto;
+    gap: 16px;
+    align-items: start;
+}
+
+.s-legal.s-order-detail .detail-item__image {
+    width: 72px;
+    height: 72px;
+    border-radius: 12px;
+    overflow: hidden;
+    background: var(--hover-bg);
+}
+
+.s-legal.s-order-detail .detail-item__image img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.s-legal.s-order-detail .detail-item__options {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
+}
+
+.s-legal.s-order-detail .detail-option {
+    display: grid;
+    grid-template-columns: minmax(90px, auto) minmax(0, 1fr);
+    gap: 4px 12px;
+    align-items: baseline;
+    font-size: 0.92rem;
+    line-height: 1.45;
+}
+
+.s-legal.s-order-detail .detail-option__label {
+    color: var(--text-muted);
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.s-legal.s-order-detail .detail-option__value {
+    overflow-wrap: anywhere;
+}
+
+.s-legal.s-order-detail .detail-addons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    list-style: none;
+}
+
+.s-legal.s-order-detail .detail-addons li {
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: var(--hover-bg);
+    font-size: 0.85rem;
+}
+
+.s-legal.s-order-detail .detail-item__price {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 4px;
+    white-space: nowrap;
+}
+
+.s-legal.s-order-detail .detail-quantity {
+    color: var(--text-muted);
+    font-size: 0.9rem;
+}
+
+.s-legal.s-order-detail .detail-item__total {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    font-weight: 700;
+}
+
+.s-legal.s-order-detail .detail-original-price {
+    color: var(--text-muted);
+    font-size: 0.85rem;
+    text-decoration: line-through;
+}
+
+.s-legal.s-order-detail .detail-discounted-price {
+    color: var(--accent-color);
+    font-size: 1.05rem;
+}
+
+.s-legal.s-order-detail .detail-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: 44px 20px;
+    border: 1px dashed var(--divider-color);
+    border-radius: var(--legal-radius-sm);
+    color: var(--text-muted);
+}
+
+.s-legal.s-order-detail .detail-empty i {
+    color: var(--accent-color);
+    font-size: 1.8rem;
+}
+
+.s-legal.s-order-detail .detail-summary {
+    position: sticky;
+    top: 20px;
+}
+
+.s-legal.s-order-detail .detail-summary__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 16px;
+}
+
+.s-legal.s-order-detail .edit-toggle-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    background: var(--hover-bg);
+    color: var(--accent-color);
+}
+
+.s-legal.s-order-detail .detail-row {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 0;
+    border-bottom: 1px dashed var(--divider-color);
+    font-size: 0.92rem;
+}
+
+.s-legal.s-order-detail .detail-row__label {
+    flex: 0 0 auto;
+    color: var(--text-muted);
+}
+
+.s-legal.s-order-detail .detail-row__value {
+    overflow-wrap: anywhere;
+    font-weight: 500;
+    text-align: right;
+}
+
+.s-legal.s-order-detail .detail-row .payment-paid,
+.s-legal.s-order-detail .detail-row .payment-unpaid {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 0.85rem;
+}
+
+.s-legal.s-order-detail .detail-totals {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 18px;
+    padding-top: 14px;
+    border-top: 1px solid var(--divider-color);
+}
+
+.s-legal.s-order-detail .detail-total__row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: 0.92rem;
+}
+
+.s-legal.s-order-detail .detail-total__label {
+    color: var(--text-muted);
+}
+
+.s-legal.s-order-detail .detail-total__value {
+    font-weight: 600;
+}
+
+.s-legal.s-order-detail .detail-total__row--discount .detail-total__value {
+    color: var(--accent-color);
+}
+
+.s-legal.s-order-detail .detail-total__note {
+    align-self: flex-end;
+    color: var(--text-muted);
+    font-size: 0.8rem;
+}
+
+.s-legal.s-order-detail .detail-total__row--grand {
+    align-items: center;
+    margin-top: 8px;
+    padding-top: 14px;
+    border-top: 1px solid var(--divider-color);
+}
+
+.s-legal.s-order-detail .detail-total__row--grand .detail-total__label {
+    color: var(--text-color);
+    font-weight: 700;
+}
+
+.s-legal.s-order-detail .detail-total__row--grand .detail-total__value {
+    color: var(--accent-color);
+    font-size: 1.25rem;
+}
+
+.s-legal.s-order-detail .order-edit-form .form-actions {
+    flex-wrap: wrap;
+}
+
+.s-legal.s-order-detail .order-edit-form .save-button,
+.s-legal.s-order-detail .order-edit-form .cancel-button {
+    flex: 1 1 140px;
+    min-height: 44px;
+    border-radius: 10px;
+}
+
+@media (max-width: 1080px) {
+    .s-legal.s-order-detail .order-detail-layout {
+        grid-template-columns: 1fr;
+    }
+
+    .s-legal.s-order-detail .detail-summary {
+        position: static;
+    }
+}
+
+@media (max-width: 700px) {
+    .s-legal.s-order-detail .detail-item__content {
+        grid-template-columns: 56px minmax(0, 1fr);
+        gap: 12px;
+    }
+
+    .s-legal.s-order-detail .detail-item__image {
+        width: 56px;
+        height: 56px;
+    }
+
+    .s-legal.s-order-detail .detail-item__price {
+        grid-column: 2;
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+    }
+
+    .s-legal.s-order-detail .detail-option {
+        grid-template-columns: 1fr;
+        gap: 2px;
+    }
+}
+
+@media (max-width: 480px) {
+    .s-legal.s-order-detail .detail-header-meta {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .s-legal.s-order-detail .detail-action {
+        width: 100%;
+    }
+
+    .s-legal.s-order-detail .detail-item__content {
+        grid-template-columns: 1fr;
+    }
+
+    .s-legal.s-order-detail .detail-item__image {
+        width: 100%;
+        height: 150px;
+    }
+
+    .s-legal.s-order-detail .detail-item__price {
+        grid-column: auto;
+    }
+
+    .s-legal.s-order-detail .detail-row {
+        flex-direction: column;
+        gap: 4px;
+    }
+
+    .s-legal.s-order-detail .detail-row__value {
+        text-align: left;
+    }
+
+    .s-legal.s-order-detail .order-edit-form .form-actions {
+        flex-direction: column;
     }
 }
