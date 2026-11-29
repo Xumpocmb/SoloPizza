@@ -7,7 +7,7 @@
 {% block og_description %}Оставьте отзыв о Solo Pizza - поделитесь своим мнением о нашей пицце, обслуживании и доставке.{% endblock %}
 {% block twitter_description %}Оставьте отзыв о Solo Pizza - поделитесь своим мнением о нашей пицце, обслуживании и доставке.{% endblock %}
 
-{% block body_class %}s-legal s-reviews-page{% endblock %}
+{% block body_class %}s-legal s-reviews-page s-review-form-page{% endblock %}
 
 {% block eyebrow %}<p class="legal-header__eyebrow">{% trans "Отзывы" %}</p>{% endblock %}
 
@@ -19,34 +19,42 @@
 
 {% block content %}
 <div class="legal-blocks">
-    <section class="legal-block">
-        {% if not request.user.is_authenticated %}
+    {% if not request.user.is_authenticated %}
+    <section class="legal-block review-notice-card">
+        <span class="review-notice-card__icon" aria-hidden="true"><i class="fas fa-sign-in-alt"></i></span>
+        <h2 class="legal-block__title">{% trans "Оставить отзыв" %}</h2>
         <p>{% trans "Чтобы оставить отзыв, пожалуйста" %} <a href="{% url 'app_user:login' %}">{% trans "войдите" %}</a>.</p>
         <div class="legal-actions">
             <a class="legal-footer__cta" href="{% url 'app_user:login' %}">{% trans "Войти" %}</a>
         </div>
-        {% else %}
-        <div class="moderation-notice">
-            {% trans "Ваш отзыв будет опубликован после проверки модератором." %}
+    </section>
+    {% else %}
+    <section class="legal-block review-form-card">
+        <div class="review-notice">
+            <i class="fas fa-info-circle" aria-hidden="true"></i>
+            <span>{% trans "Ваш отзыв будет опубликован после проверки модератором." %}</span>
         </div>
 
-        <form method="post" class="legal-form">
+        <form method="post" class="legal-form review-form">
             {% csrf_token %}
 
-            <div class="form-group">
-                <label>{% trans "Ваша оценка:" %}</label>
-                <div class="rating-input">
+            <fieldset class="rating-field">
+                <legend class="rating-field__legend">{% trans "Ваша оценка:" %}</legend>
+                <div class="rating-field__stars">
                     {% for i in "54321" %}
-                        <input type="radio"
-                               id="star{{ i }}"
-                               name="rating"
-                               value="{{ i }}"
-                               {% if form.rating.value == i %}checked{% endif %}>
-                        <label for="star{{ i }}" title="{{ i }}">★</label>
+                    <input class="rating-field__input"
+                           type="radio"
+                           id="star{{ i }}"
+                           name="rating"
+                           value="{{ i }}"
+                           {% if form.rating.value == i %}checked{% endif %}>
+                    <label class="rating-field__star" for="star{{ i }}" title="{{ i }}">★</label>
                     {% endfor %}
                 </div>
-                {{ form.rating.errors }}
-            </div>
+                {% if form.rating.errors %}
+                <div class="form-error">{{ form.rating.errors }}</div>
+                {% endif %}
+            </fieldset>
 
             <div class="form-group">
                 <label for="{{ form.text.id_for_label }}">{{ form.text.label }}</label>
@@ -66,7 +74,7 @@
             {% trans "Отправляя форму, вы принимаете" %}
             <a href="{% url 'app_home:privacy' %}">{% trans "Политику обработки персональных данных" %}</a>.
         </p>
-        {% endif %}
     </section>
+    {% endif %}
 </div>
 {% endblock %}

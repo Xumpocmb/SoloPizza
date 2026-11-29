@@ -7,7 +7,7 @@
 {% block og_description %}Отзыв от {{ review.user.username }} о Solo Pizza - {{ review.text|truncatechars:100 }}{% endblock %}
 {% block twitter_description %}Отзыв от {{ review.user.username }} о Solo Pizza - {{ review.text|truncatechars:100 }}{% endblock %}
 
-{% block body_class %}s-legal s-reviews-page{% endblock %}
+{% block body_class %}s-legal s-reviews-page s-review-detail{% endblock %}
 
 {% block eyebrow %}<p class="legal-header__eyebrow">{% trans "Отзывы" %}</p>{% endblock %}
 
@@ -19,20 +19,29 @@
 
 {% block content %}
 <div class="legal-blocks">
-    <section class="legal-block">
-        <article class="review-item review-item--detail">
-            <header class="review-item__head">
-                <div class="review-item__meta">
-                    <span class="review-item__author">{{ review.user.username }}</span>
-                    <time class="review-item__date" datetime="{{ review.created_at|date:'Y-m-d H:i' }}">{{ review.created_at|date:"d.m.Y H:i" }}</time>
+    <section class="legal-block reviews-detail">
+        <article class="review-card review-card--detail{% if review.user == request.user %} review-card--own{% endif %}">
+            <header class="review-card__head">
+                <span class="review-card__avatar" aria-hidden="true">{{ review.user.username|first|upper }}</span>
+                <div class="review-card__meta">
+                    <span class="review-card__author">{{ review.user.username }}</span>
+                    <time class="review-card__date" datetime="{{ review.created_at|date:'Y-m-d H:i' }}">{{ review.created_at|date:"d.m.Y H:i" }}</time>
                 </div>
-                <div class="review-item__rating" role="img" aria-label="{% blocktrans with rating=review.rating %}Оценка: {{ rating }} из 5{% endblocktrans %}">
+                <div class="review-card__rating" role="img" aria-label="{% blocktrans with rating=review.rating %}Оценка: {{ rating }} из 5{% endblocktrans %}">
                     {% for i in "12345" %}
-                        <span class="review-item__star{% if forloop.counter <= review.rating %} is-filled{% endif %}">★</span>
+                        <span class="review-card__star{% if forloop.counter <= review.rating %} is-filled{% endif %}">★</span>
                     {% endfor %}
                 </div>
             </header>
-            <div class="review-item__text">{{ review.text|linebreaks }}</div>
+            <div class="review-card__text review-card__text--detail">{{ review.text|linebreaks }}</div>
+            {% if review.user == request.user %}
+            <footer class="review-card__footer">
+                <span class="review-status review-status--{{ review.status }}">{% trans "Статус:" %} {{ review.get_status_display }}</span>
+                {% if review.status == 'rejected' and review.moderation_comment %}
+                <p class="review-card__moderation">{{ review.moderation_comment }}</p>
+                {% endif %}
+            </footer>
+            {% endif %}
         </article>
     </section>
 </div>

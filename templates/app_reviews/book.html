@@ -7,7 +7,7 @@
 {% block og_description %}Книга замечаний и предложений Solo Pizza - публичная книга наших клиентов: отзывы, вопросы и предложения.{% endblock %}
 {% block twitter_description %}Книга замечаний и предложений Solo Pizza - публичная книга наших клиентов: отзывы, вопросы и предложения.{% endblock %}
 
-{% block body_class %}s-legal s-reviews-page{% endblock %}
+{% block body_class %}s-legal s-reviews-page s-reviews-book{% endblock %}
 
 {% block eyebrow %}<p class="legal-header__eyebrow">{% trans "Книга замечаний" %}</p>{% endblock %}
 
@@ -17,45 +17,76 @@
 <p class="legal-lead">{% trans "Опубликованные нами отзывы, вопросы и предложения наших клиентов. Если у вас есть замечания или предложения — оставьте их через страницу обратной связи." %}</p>
 {% endblock %}
 
+{% block header_meta %}
+<div class="reviews-header-meta">
+    <span class="reviews-header-meta__count">
+        {% blocktrans count counter=comments|length %}{{ counter }} запись{% plural %}{{ counter }} записей{% endblocktrans %}
+    </span>
+    <a class="reviews-header-action" href="{% url 'app_reviews:add_review' %}">
+        <i class="fas fa-pen" aria-hidden="true"></i>
+        <span>{% trans "Оставить отзыв" %}</span>
+    </a>
+</div>
+{% endblock %}
+
 {% block content %}
 <div class="legal-blocks">
 
-    <section class="legal-block">
+    <section class="legal-block reviews-block">
         <div class="legal-block__head">
             <h2 class="legal-block__title">{% trans "Записи книги" %}</h2>
         </div>
 
         <div class="reviews-feed">
             {% for comment in comments %}
-            <article class="review-item{% if comment.user == request.user %} review-item--own{% endif %}">
-                <header class="review-item__head">
-                    <div class="review-item__meta">
-                        <span class="review-item__author">{{ comment.user.username }}</span>
-                        <time class="review-item__date" datetime="{{ comment.created_at|date:'Y-m-d' }}">{{ comment.created_at|date:"d.m.Y" }}</time>
+            <article class="review-card{% if comment.user == request.user %} review-card--own{% endif %}">
+                <header class="review-card__head">
+                    <span class="review-card__avatar" aria-hidden="true">{{ comment.user.username|first|upper }}</span>
+                    <div class="review-card__meta">
+                        <span class="review-card__author">{{ comment.user.username }}</span>
+                        <time class="review-card__date" datetime="{{ comment.created_at|date:'Y-m-d' }}">{{ comment.created_at|date:"d.m.Y" }}</time>
                     </div>
-                    <div class="review-item__rating" role="img" aria-label="{% blocktrans with rating=comment.rating %}Оценка: {{ rating }} из 5{% endblocktrans %}">
+                    <div class="review-card__rating" role="img" aria-label="{% blocktrans with rating=comment.rating %}Оценка: {{ rating }} из 5{% endblocktrans %}">
                         {% for i in "12345" %}
-                            <span class="review-item__star{% if forloop.counter <= comment.rating %} is-filled{% endif %}">★</span>
+                            <span class="review-card__star{% if forloop.counter <= comment.rating %} is-filled{% endif %}">★</span>
                         {% endfor %}
                     </div>
                 </header>
-                <p class="review-item__text">{{ comment.text }}</p>
-                <a class="review-item__link" href="{% url 'app_reviews:review_detail' comment.pk %}">{% trans "Подробнее" %}</a>
-                {% if comment.user == request.user %}
-                <p class="review-item__status">{% trans "Статус:" %} {{ comment.get_status_display }}{% if comment.status == 'rejected' and comment.moderation_comment %} ({{ comment.moderation_comment }}){% endif %}</p>
-                {% endif %}
+                <p class="review-card__text">{{ comment.text }}</p>
+                <footer class="review-card__footer">
+                    <a class="review-card__link" href="{% url 'app_reviews:review_detail' comment.pk %}">
+                        {% trans "Подробнее" %}
+                        <i class="fas fa-arrow-right" aria-hidden="true"></i>
+                    </a>
+                    {% if comment.user == request.user %}
+                    <span class="review-status review-status--{{ comment.status }}">{% trans "Статус:" %} {{ comment.get_status_display }}</span>
+                    {% if comment.status == 'rejected' and comment.moderation_comment %}
+                    <p class="review-card__moderation">{{ comment.moderation_comment }}</p>
+                    {% endif %}
+                    {% endif %}
+                </footer>
             </article>
             {% empty %}
-            <p class="legal-empty">{% trans "Пока нет замечаний. Будьте первым!" %}</p>
+            <div class="review-empty">
+                <span class="review-empty__icon" aria-hidden="true"><i class="far fa-comment-dots"></i></span>
+                <h3 class="review-empty__title">{% trans "Пока нет замечаний. Будьте первым!" %}</h3>
+                <p class="review-empty__text">{% trans "Расскажите нам, что понравилось, а что можно улучшить." %}</p>
+                <div class="legal-actions">
+                    <a class="legal-footer__cta" href="{% url 'app_reviews:add_review' %}">{% trans "Оставить отзыв" %}</a>
+                </div>
+            </div>
             {% endfor %}
         </div>
     </section>
 
-    <section class="legal-block">
-        <h2 class="legal-block__title">{% trans "Оставить замечание" %}</h2>
-        <p>{% trans "Если у вас есть замечания или предложения — оставьте их через страницу обратной связи." %}</p>
-        <div class="legal-actions">
-            <a class="legal-footer__cta" href="{% url 'app_home:feedback' %}">{% trans "Написать нам" %}</a>
+    <section class="legal-block review-cta">
+        <span class="review-cta__icon" aria-hidden="true"><i class="far fa-comments"></i></span>
+        <div class="review-cta__content">
+            <h2 class="legal-block__title">{% trans "Оставить замечание" %}</h2>
+            <p>{% trans "Если у вас есть замечания или предложения — оставьте их через страницу обратной связи." %}</p>
+        </div>
+        <div class="review-cta__actions">
+            <a class="legal-footer__cta legal-footer__cta--secondary" href="{% url 'app_home:feedback' %}">{% trans "Написать нам" %}</a>
         </div>
     </section>
 

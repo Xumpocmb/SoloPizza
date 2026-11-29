@@ -46,6 +46,31 @@ class BookViewTests(TestCase):
         response = self.client.get(self.url)
 
         self.assertContains(response, "Пока нет замечаний")
+        self.assertContains(response, 'class="review-empty"')
+
+    def test_book_view_uses_review_cards(self):
+        """Отзывы выводятся карточками, старая разметка не используется."""
+        response = self.client.get(self.url)
+
+        self.assertTemplateUsed(response, "app_home/includes/breadcrumbs.html")
+        self.assertContains(response, 'class="reviews-feed"')
+        self.assertContains(response, 'class="review-card"')
+        self.assertContains(response, 'class="review-card__rating"')
+        self.assertContains(response, 'aria-label="Оценка: 5 из 5"')
+        self.assertContains(
+            response,
+            reverse("app_reviews:review_detail", args=[self.review.pk]),
+        )
+        self.assertNotContains(response, 'class="review-item')
+
+    def test_book_view_marks_own_review_with_status(self):
+        """Свой отзыв выделен карточкой и показывает статус модерации."""
+        self.client.force_login(self.user)
+
+        response = self.client.get(self.url)
+
+        self.assertContains(response, 'class="review-card review-card--own"')
+        self.assertContains(response, 'class="review-status review-status--approved"')
 
 
 class ReviewsLegalLayoutTests(TestCase):
@@ -88,3 +113,101 @@ class ReviewsLegalLayoutTests(TestCase):
         response = self.client.get(reverse("app_reviews:add_review"))
 
         self.assertEqual(response.status_code, 302)
+
+    def test_review_detail_uses_review_card(self):
+        """Страница одного отзыва оформлена той же карточкой."""
+        response = self.client.get(
+            reverse("app_reviews:review_detail", args=[self.review.pk])
+        )
+
+        self.assertTemplateUsed(response, "app_home/includes/breadcrumbs.html")
+        self.assertContains(response, 'class="review-card review-card--detail"')
+        self.assertContains(response, 'review-card__text--detail')
+        self.assertContains(response, 'aria-label="Оценка: 4 из 5"')
+        self.assertNotContains(response, 'class="review-item')
+
+
+class ReviewsCardLayoutTests(TestCase):
+    """Публичные страницы отзывов собраны из единого DOM-каркаса."""
+
+    SKELETON = (
+        '<main class="legal-page">',
+        '<div class="legal-page__container">',
+        '<nav class="legal-breadcrumbs"',
+        '<header class="legal-header">',
+        '<p class="legal-header__eyebrow">',
+        '<h1 class="legal-header__title">',
+        '<p class="legal-lead">',
+        '<div class="legal-blocks">',
+        '<footer class="legal-footer">',
+    )
+
+    def setUp(self):
+        self.client = Client()
+        self.user = User.objects.create_user(username="client3", password="Sup3r-secret")
+        self.review = Review.objects.create(
+            user=self.user,
+            text="Отзыв для каркаса",
+            rating=5,
+            status="approved",
+            is_published=True,
+        )
+
+    def assert_unified_layout(self, url, template):
+        response = self.client.get(url)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertTemplateUsed(response, template)
+        self.assertTemplateUsed(response, "app_home/legal_base.html")
+        self.assertTemplateUsed(response, "app_home/includes/breadcrumbs.html")
+        self.assertContains(response, '<link rel="canonical"')
+
+        html = response.content.decode()
+        positions = []
+        for marker in self.SKELETON:
+            self.assertIn(marker, html, f"{url}: отсутствует {marker}")
+            positions.append(html.index(marker))
+        self.assertEqual(positions, sorted(positions), f"{url}: нарушен порядок DOM-каркаса")
+
+        return response
+
+    def test_book_layout(self):
+        response = self.assert_unified_layout(
+            reverse("app_reviews:review_list"), "app_reviews/book.html"
+        )
+        self.assertContains(response, 'class="reviews-header-meta"')
+        self.assertContains(response, 'class="legal-block review-cta"')
+
+    def test_review_detail_layout(self):
+        response = self.assert_unified_layout(
+            reverse("app_reviews:review_detail", args=[self.review.pk]),
+            "app_reviews/review_detail.html",
+        )
+        self.assertContains(response, "Вернуться к списку отзывов")
+
+    def test_add_review_layout_for_authenticated_user(self):
+        self.client.force_login(self.user)
+        response = self.assert_unified_layout(
+            reverse("app_reviews:add_review"), "app_reviews/add_review.html"
+        )
+
+        self.assertContains(response, 'class="legal-block review-form-card"')
+        self.assertContains(response, 'class="review-notice"')
+        self.assertContains(response, 'class="rating-field"')
+        self.assertContains(response, 'id="star5"')
+        self.assertContains(response, reverse("app_home:privacy"))
+        self.assertNotContains(response, 'class="rating-input"')
+
+    def test_add_review_keeps_moderation_logic(self):
+        self.client.force_login(self.user)
+
+        response = self.client.post(
+            reverse("app_reviews:add_review"),
+            {"rating": "5", "text": "Отзыв через обновлённую форму"},
+        )
+
+        self.assertRedirects(response, reverse("app_reviews:review_list"))
+        review = Review.objects.get(text="Отзыв через обновлённую форму")
+        self.assertEqual(review.user, self.user)
+        self.assertEqual(review.rating, 5)
+        self.assertEqual(review.status, "pending")
