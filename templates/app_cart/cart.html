@@ -35,107 +35,114 @@
                         {% endif %}
                     </div>
 
-                    <!-- Информация о товаре -->
+                    <!-- Информация о товаре: характеристики слева, покупка справа -->
                     <div class="cart-item-details">
-                        <div class="item-header">
-                            <h2 class="item-name">{{ item_data.object.name }}</h2>
-                            {% if item_data.object.is_weekly_special and item_data.object.category.name == "Пицца" %}
-                                <span class="discount-badge">Пицца недели</span>
-                            {% endif %}
-                        </div>
-
-                        <div class="item-options">
-                            <!-- Размер -->
-                            <div class="item-option">
-                                <span class="option-label">Размер:</span>
-                                <span class="option-value">
-                                    {% if item_data.variant.size %}
-                                        {{ item_data.variant.size.name }}
-                                    {% else %}
-                                        {{ item_data.variant.value }} {{ item_data.variant.get_unit_display }}
-                                    {% endif %}
-                                    ({{ item_data.variant.price }} руб.)
-                                </span>
+                        <div class="item-info">
+                            <div class="item-header">
+                                <h2 class="item-name">{{ item_data.object.name }}</h2>
+                                {% if item_data.object.is_weekly_special and item_data.object.category.name == "Пицца" %}
+                                    <span class="discount-badge">{% trans "Пицца недели" %}</span>
+                                {% endif %}
                             </div>
 
-                            <!-- Борты -->
-                            {% if item_data.board1 or item_data.board2 %}
-                            <div class="item-option">
-                                <span class="option-label">Борты:</span>
-                                <ul class="board-list">
-                                    {% if item_data.board1 %}
-                                        <li>Борт 1: {{ item_data.board1.board.name }} (+{{ item_data.board1.price }} руб.)</li>
-                                    {% else %}
-                                        <li>Борт 1: Не выбран</li>
-                                    {% endif %}
-                                    {% if item_data.board2 %}
-                                        <li>Борт 2: {{ item_data.board2.board.name }} (+{{ item_data.board2.price }} руб.)</li>
-                                    {% else %}
-                                        <li>Борт 2: Не выбран</li>
-                                    {% endif %}
-                                </ul>
+                            <dl class="item-options">
+                                <!-- Размер -->
+                                <div class="item-option item-option--size">
+                                    <dt class="option-label">{% trans "Размер:" %}</dt>
+                                    <dd class="option-value">
+                                        {% if item_data.variant.size %}
+                                            {{ item_data.variant.size.name }}
+                                        {% else %}
+                                            {{ item_data.variant.value }} {{ item_data.variant.get_unit_display }}
+                                        {% endif %}
+                                        <span class="option-price">({{ item_data.variant.price }} руб.)</span>
+                                    </dd>
+                                </div>
+
+                                <!-- Борты -->
+                                {% if item_data.board1 or item_data.board2 %}
+                                <div class="item-option">
+                                    <dt class="option-label">{% trans "Борты:" %}</dt>
+                                    <dd class="option-value">
+                                        <ul class="board-list">
+                                            {% if item_data.board1 %}
+                                                <li>Борт 1: {{ item_data.board1.board.name }} (+{{ item_data.board1.price }} руб.)</li>
+                                            {% else %}
+                                                <li>Борт 1: {% trans "Не выбран" %}</li>
+                                            {% endif %}
+                                            {% if item_data.board2 %}
+                                                <li>Борт 2: {{ item_data.board2.board.name }} (+{{ item_data.board2.price }} руб.)</li>
+                                            {% else %}
+                                                <li>Борт 2: {% trans "Не выбран" %}</li>
+                                            {% endif %}
+                                        </ul>
+                                    </dd>
+                                </div>
+                                {% endif %}
+
+                                <!-- Соус -->
+                                {% if item_data.sauce %}
+                                    <div class="item-option">
+                                        <dt class="option-label">{% trans "Соус:" %}</dt>
+                                        <dd class="option-value">{{ item_data.sauce.name }}</dd>
+                                    </div>
+                                {% endif %}
+
+                                <!-- Напиток -->
+                                {% if item_data.drink %}
+                                    <div class="item-option">
+                                        <dt class="option-label">{% trans "Напиток:" %}</dt>
+                                        <dd class="option-value">{{ item_data.drink }}</dd>
+                                    </div>
+                                {% endif %}
+
+                                <!-- Добавки -->
+                                {% if item_data.addons|length > 0 %}
+                                    <div class="item-option">
+                                        <dt class="option-label">{% trans "Добавки:" %}</dt>
+                                        <dd class="option-value">
+                                            <ul class="addons-list">
+                                                {% for addon in item_data.addons %}
+                                                    <li>{{ addon.addon.name }} (+{{ addon.price }} руб.)</li>
+                                                {% endfor %}
+                                            </ul>
+                                        </dd>
+                                    </div>
+                                {% endif %}
+                            </dl>
+                        </div>
+
+                        <!-- Цена, количество и удаление в одной зоне -->
+                        <div class="item-purchase">
+                            <div class="item-total">
+                                <span class="total-price">{{ item_data.original_total|floatformat:2 }} руб.</span>
                             </div>
-                            {% endif %}
 
-                            <!-- Соус -->
-                            {% if item_data.sauce %}
-                                <div class="item-option">
-                                    <span class="option-label">Соус:</span>
-                                    <span class="option-value">{{ item_data.sauce.name }}</span>
-                                </div>
-                            {% endif %}
+                            <div class="item-controls">
+                                <form method="post" action="{% url 'app_cart:update_quantity' item_data.item_key %}"
+                                      class="quantity-form">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="item_key" value="{{ item_data.item_key }}">
+                                    <div class="quantity-selector">
+                                        <button type="submit" name="action" value="decrease"
+                                                class="quantity-btn minus">-
+                                        </button>
+                                        <span class="quantity-value">{{ item_data.quantity }}</span>
+                                        <button type="submit" name="action" value="increase"
+                                                class="quantity-btn plus">+
+                                        </button>
+                                    </div>
+                                </form>
 
-                            <!-- Напиток -->
-                            {% if item_data.drink %}
-                                <div class="item-option">
-                                    <span class="option-label">Напиток:</span>
-                                    <span class="option-value">{{ item_data.drink }}</span>
-                                </div>
-                            {% endif %}
-
-                            <!-- Добавки -->
-                            {% if item_data.addons|length > 0 %}
-                                <div class="item-option">
-                                    <span class="option-label">Добавки:</span>
-                                    <ul class="addons-list">
-                                        {% for addon in item_data.addons %}
-                                            <li>{{ addon.addon.name }} (+{{ addon.price }} руб.)</li>
-                                        {% endfor %}
-                                    </ul>
-                                </div>
-                            {% endif %}
-                        </div>
-
-                        <!-- Управление количеством и удалением -->
-                        <div class="item-controls">
-                            <form method="post" action="{% url 'app_cart:update_quantity' item_data.item_key %}"
-                                  class="quantity-form">
-                                {% csrf_token %}
-                                <input type="hidden" name="item_key" value="{{ item_data.item_key }}">
-                                <div class="quantity-selector">
-                                    <button type="submit" name="action" value="decrease"
-                                            class="quantity-btn minus">-
+                                <form method="POST" action="{% url 'app_cart:remove_item' item_data.item_key %}"
+                                      class="remove-form">
+                                    {% csrf_token %}
+                                    <button type="submit" class="remove-btn">
+                                        <i class="fas fa-trash-alt"></i> Удалить
                                     </button>
-                                    <span class="quantity-value">{{ item_data.quantity }}</span>
-                                    <button type="submit" name="action" value="increase"
-                                            class="quantity-btn plus">+
-                                    </button>
-                                </div>
-                            </form>
-
-                            <form method="POST" action="{% url 'app_cart:remove_item' item_data.item_key %}"
-                                  class="remove-form">
-                                {% csrf_token %}
-                                <button type="submit" class="remove-btn">
-                                    <i class="fas fa-trash-alt"></i> Удалить
-                                </button>
-                            </form>
+                                </form>
+                            </div>
                         </div>
-                    </div>
-
-                    <!-- Базовая цена -->
-                    <div class="item-total">
-                        <span class="total-price">{{ item_data.original_total|floatformat:2 }} руб.</span>
                     </div>
                 </div>
                 {% endwith %}

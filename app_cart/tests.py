@@ -278,6 +278,12 @@ class CartUnifiedLayoutTests(TestCase):
         self.fill_cart()
         response = self.assert_unified_layout()
         self.assertContains(response, 'class="cart-item-card')
+        self.assertContains(response, 'class="cart-item-details"')
+        self.assertContains(response, 'class="item-info"')
+        self.assertContains(response, 'class="item-purchase"')
+        self.assertContains(response, 'class="item-option item-option--size"')
+        self.assertContains(response, 'class="quantity-form"')
+        self.assertContains(response, 'class="remove-form"')
         self.assertContains(response, "Итого к оплате:")
 
     def test_staff_cart_layout(self):
