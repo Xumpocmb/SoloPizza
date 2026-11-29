@@ -25,25 +25,27 @@ def home_page(request):
         Product.objects.filter(is_active=True, display_on_main=True)
         .annotate(min_price=Min("variants__price"))[:8]
     )
-    slides = [
-        {
-            "image": "img/slider/kombo_ohota.gif",
-            "alt": _("Комбо-набор Охота - вкусная пицца с доставкой в Барановичах"),
-        },
-        {
-            "image": "img/slider/kombo_shef.gif",
-            "alt": _("Комбо-набор Шеф - изысканная пицца с доставкой в Барановичах"),
-        },
-        {
-            "image": "img/slider/kombo_sochnyj.gif",
-            "alt": _("Комбо-набор Сочный - сочная пицца с доставкой в Барановичах"),
-        },
-    ]
+    # ЛЕГАСИ-КОД: слайдшоу Swiper отключено на главной. Разметка и подключение
+    # скриптов оставлены закомментированными в templates/app_home/home.html.
+    # slides = [
+    #     {
+    #         "image": "img/slider/kombo_ohota.gif",
+    #         "alt": _("Комбо-набор Охота - вкусная пицца с доставкой в Барановичах"),
+    #     },
+    #     {
+    #         "image": "img/slider/kombo_shef.gif",
+    #         "alt": _("Комбо-набор Шеф - изысканная пицца с доставкой в Барановичах"),
+    #     },
+    #     {
+    #         "image": "img/slider/kombo_sochnyj.gif",
+    #         "alt": _("Комбо-набор Сочный - сочная пицца с доставкой в Барановичах"),
+    #     },
+    # ]
     context = {
         "vacancies": active_vacancies,
         "announcements": active_announcements,
         "featured_products": featured_products,
-        "slides": slides,
+        "breadcrumbs": [{"title": _("Главная"), "url": "#"}],
     }
     return render(request, "app_home/home.html", context=context)
 

@@ -1,5 +1,6 @@
 import tempfile
 from datetime import date, datetime, time
+from decimal import Decimal
 from unittest import mock
 
 from django.conf import settings
@@ -16,6 +17,7 @@ from app_home.context_processors import canonical_context, cookie_consent_contex
 from app_home.forms import FeedbackForm, VacancyApplicationForm
 from app_home.urls import urlpatterns as app_home_patterns
 from app_home.models import CafeBranch, CafeBranchPhone, Company, Feedback, Partner, Vacancy, VacancyApplication, InfoPage, SiteSettings, Announcement, WorkingHours
+from app_catalog.models import Category, Product, ProductVariant
 from app_home.templatetags.static_version import static_v
 from app_home.working_hours import (
     get_current_shift,
@@ -821,7 +823,7 @@ class InfoPagesLayoutTests(TestCase):
 
 
 class AppHomeUnifiedLayoutTests(TestCase):
-    """Все страницы app_home (кроме главной) собираются из одного DOM-каркаса."""
+    """Все страницы app_home собираются из одного DOM-каркаса."""
 
     SKELETON = (
         '<main class="legal-page">',
@@ -861,6 +863,9 @@ class AppHomeUnifiedLayoutTests(TestCase):
             self.assertIn(marker, html, f'{url}: отсутствует {marker}')
             positions.append(html.index(marker))
         self.assertEqual(positions, sorted(positions), f'{url}: нарушен порядок DOM-каркаса')
+
+    def test_home_layout(self):
+        self.assert_unified_layout(reverse('app_home:home'), 'app_home/home.html')
 
     def test_delivery_layout(self):
         self.assert_unified_layout(reverse('app_home:delivery'), 'app_home/delivery.html')
@@ -941,23 +946,80 @@ class AppHomeUnifiedLayoutTests(TestCase):
 
 
 class HomeVacancySectionTests(TestCase):
-    """Блок вакансий на главной использует общие с каталогом секции и карточки."""
+    """Блок вакансий на главной использует общие с остальной главной карточки."""
 
     def test_vacancies_render_as_home_cards(self):
         Vacancy.objects.create(title='Тестовая вакансия', description='Описание', is_active=True)
 
         response = self.client.get(reverse('app_home:home'))
 
-        self.assertContains(response, 'class="hp-section" aria-labelledby="hp-vacancies-title"')
-        self.assertContains(response, 'class="hp-card hp-card--vacancy"')
-        self.assertContains(response, 'class="hp-card__desc"')
+        self.assertContains(response, 'class="legal-block home-section" aria-labelledby="home-vacancies-title"')
+        self.assertContains(response, 'class="home-product-card home-product-card--vacancy"')
+        self.assertContains(response, 'class="home-product-card__desc"')
+
+
+class HomeRedesignTests(TestCase):
+    """Главная собрана из единого DOM-каркаса, слайдшоу отключено как легаси."""
+
+    def setUp(self):
+        self.client = Client()
+        self.url = reverse('app_home:home')
+        Announcement.objects.create(text='Активное объявление', is_active=True)
+
+        branch = CafeBranch.objects.create(name='Тестовый филиал', address='ул. Тестовая, 1', is_active=True)
+        category = Category.objects.create(name='Тестовая категория', slug='test-category', is_active=True)
+        category.branch.add(branch)
+        product = Product.objects.create(
+            category=category,
+            name='Тестовая пицца',
+            slug='test-pizza',
+            description='Тестовое описание пиццы',
+            is_active=True,
+            display_on_main=True,
+            is_weekly_special=True,
+        )
+        ProductVariant.objects.create(product=product, value='25', price=Decimal('12.50'))
+
+    def test_home_uses_unified_layout_and_schema(self):
+        response = self.client.get(self.url)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertTemplateUsed(response, 'app_home/home.html')
+        self.assertTemplateUsed(response, 'app_home/legal_base.html')
+        self.assertTemplateUsed(response, 'app_home/includes/breadcrumbs.html')
+        self.assertContains(response, '<body class="s-legal s-home-page">')
+        self.assertContains(response, 'type="application/ld+json"')
+        self.assertContains(response, '<link rel="canonical"')
+        self.assertContains(response, 'Пицца в Барановичах с доставкой')
+        self.assertContains(response, 'Свежая пицца, горячие блюда')
+        self.assertContains(response, 'Активное объявление')
+
+    def test_home_has_no_swiper_assets(self):
+        response = self.client.get(self.url)
+
+        self.assertNotContains(response, 'swiper')
+        self.assertNotIn('slides', response.context)
+
+    def test_home_sections_are_cards(self):
+        response = self.client.get(self.url)
+
+        self.assertContains(response, 'id="home-menu"')
+        self.assertContains(response, 'class="home-category-grid"')
+        self.assertContains(response, 'Тестовая категория')
+        self.assertContains(response, 'class="home-product-grid"')
+        self.assertContains(response, 'Тестовая пицца')
+        self.assertContains(response, 'Пицца недели')
+        self.assertContains(response, 'от 12,50 руб.')
+        self.assertContains(response, 'class="home-info-grid"')
+        self.assertContains(response, 'Доставка и контакты')
+        self.assertContains(response, 'ул. Тестовая, 1')
 
 
 class AppHomeCoverageTests(TestCase):
     """Автоматически проверяет, что ни одна страница app_home не выпала из каркаса."""
 
-    # Эти URL не рендерят страницу: главная, POST-хендлеры и JSON/редирект сертификатов.
-    NON_PAGE_URLS = {'home', 'select_branch', 'certificate_use', 'certificate_search'}
+    # Эти URL не рендерят страницу: POST-хендлеры и JSON/редирект сертификатов.
+    NON_PAGE_URLS = {'select_branch', 'certificate_use', 'certificate_search'}
 
     def setUp(self):
         self.client = Client()
@@ -973,7 +1035,7 @@ class AppHomeCoverageTests(TestCase):
     def test_all_page_templates_extend_legal_base(self):
         """Любой новый шаблон страницы app_home обязан наследовать единый каркас."""
         templates_dir = settings.BASE_DIR / 'templates' / 'app_home'
-        excluded_names = {'home.html', 'legal_base.html'}
+        excluded_names = {'legal_base.html'}
 
         page_templates = [
             path

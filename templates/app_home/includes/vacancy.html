@@ -1,40 +1,39 @@
 {% load static i18n %}
 {% comment %}
 Вакансии на главной используют те же секции и карточки, что и остальные
-блоки home.html: hp-section → hp-head → hp-grid → hp-card.
+блоки home.html: .home-section → .home-product-grid → .home-product-card.
 {% endcomment %}
 {% if vacancies %}
-<section class="hp-section" aria-labelledby="hp-vacancies-title">
-    <div class="hp-head">
-        <h2 class="hp-head__title" id="hp-vacancies-title">{% trans "Вакансии Solo Pizza" %}</h2>
-        <div class="divider"></div>
-        <p class="hp-head__sub">{% trans "Присоединяйся к нашей команде! Мы ищем классных людей, которые любят пиццу, еду и хорошую атмосферу." %}</p>
+<section class="legal-block home-section" aria-labelledby="home-vacancies-title">
+    <div class="home-section__head">
+        <h2 class="legal-block__title" id="home-vacancies-title">{% trans "Вакансии Solo Pizza" %}</h2>
+        <p class="home-section__sub">{% trans "Присоединяйся к нашей команде! Мы ищем классных людей, которые любят пиццу, еду и хорошую атмосферу." %}</p>
     </div>
 
-    <div class="hp-grid">
+    <div class="home-product-grid">
         {% for vacancy in vacancies %}
-        <article class="hp-card hp-card--vacancy">
-            <a class="hp-card__media" href="{% url 'app_home:vacancy_detail' vacancy.id %}" tabindex="-1" aria-hidden="true">
+        <article class="home-product-card home-product-card--vacancy">
+            <a class="home-product-card__media" href="{% url 'app_home:vacancy_detail' vacancy.id %}" tabindex="-1" aria-hidden="true">
                 {% if vacancy.image %}
                     <img src="{{ vacancy.image.url }}" alt="{{ vacancy.title }}" loading="lazy" decoding="async">
                 {% else %}
                     <img src="{% static 'img/No-Image-Placeholder.svg' %}" alt="{{ vacancy.title }}" loading="lazy" decoding="async">
                 {% endif %}
             </a>
-            <div class="hp-card__body">
-                <h3 class="hp-card__title">
+            <div class="home-product-card__body">
+                <h3 class="home-product-card__title">
                     <a href="{% url 'app_home:vacancy_detail' vacancy.id %}">{{ vacancy.title }}</a>
                 </h3>
                 {% if vacancy.description %}
-                    <p class="hp-card__desc">{{ vacancy.description|truncatewords:20 }}</p>
+                    <p class="home-product-card__desc">{{ vacancy.description|truncatewords:20 }}</p>
                 {% endif %}
             </div>
-            <div class="hp-card__foot">
-                <a class="hp-btn hp-btn--primary hp-btn--sm" href="{% url 'app_home:vacancy_detail' vacancy.id %}">{% trans "Подробнее" %}</a>
+            <div class="home-product-card__foot">
+                <a class="home-btn home-btn--primary home-btn--sm" href="{% url 'app_home:vacancy_detail' vacancy.id %}">{% trans "Подробнее" %}</a>
             </div>
         </article>
         {% empty %}
-        <p class="hp-empty">{% trans "Сейчас нет активных вакансий, но загляните позже!" %}</p>
+        <p class="home-empty">{% trans "Сейчас нет активных вакансий, но загляните позже!" %}</p>
         {% endfor %}
     </div>
 </section>

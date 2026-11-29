@@ -1,4 +1,4 @@
-{% extends 'base.html' %}
+{% extends 'app_home/legal_base.html' %}
 {% load static i18n restaurant_schema %}
 
 {% block title %}{% trans "Заказать пиццу в Барановичах с доставкой - Solo Pizza" %}{% endblock %}
@@ -6,229 +6,243 @@
 {% block meta_keywords %}{% trans "заказать пиццу барановичи, доставка пиццы барановичи, пицца в барановичах, заказать пиццу онлайн, вкусная пицца, итальянская пицца, пицца с доставкой, доставка еды барановичи" %}{% endblock %}
 {% block og_description %}{% trans "Закажите вкусную пиццу с доставкой в Барановичах! Solo Pizza предлагает свежие пиццы и другие блюда. Быстрая доставка, отличное обслуживание." %}{% endblock %}
 {% block twitter_description %}{% trans "Закажите вкусную пиццу с доставкой в Барановичах! Solo Pizza предлагает свежие пиццы и другие блюда. Быстрая доставка, отличное обслуживание." %}{% endblock %}
+
 {% block vendor_styles %}
-    <link rel="stylesheet" href="{% static 'css/swiper-bundle.min.css' %}">
+{% comment %}
+ЛЕГАСИ-КОД: слайдшоу Swiper отключено, стили слайдера больше не подключаются.
+<link rel="stylesheet" href="{% static 'css/swiper-bundle.min.css' %}">
+{% endcomment %}
 {% endblock %}
+
 {% block schema_markup %}
 <script type="application/ld+json">{% restaurant_json_ld %}</script>
 {% endblock %}
-{% block body_class %}s-home s-promo{% endblock %}
 
-{% block main %}
-<main class="home-page">
-    <section class="hp-hero">
-        <div class="hp-hero__inner">
-            <p class="hp-hero__eyebrow">
-                <i class="fas fa-motorcycle" aria-hidden="true"></i>
-                {% trans "Доставка по Барановичам от 3 руб." %}
-            </p>
-            <h1 class="hp-hero__title">{% trans "Пицца в Барановичах с доставкой" %}</h1>
-            <p class="hp-hero__lead">{% trans "Свежая пицца, горячие блюда, напитки и комбо-наборы. Выбирайте блюда в меню и оформляйте заказ онлайн — привезём горячим." %}</p>
-            <div class="hp-hero__actions">
-                <a class="hp-btn hp-btn--light"
-                   href="{% if categories %}#hp-menu{% else %}{% url 'app_catalog:catalog' %}{% endif %}">
-                    <i class="fas fa-utensils" aria-hidden="true"></i>
-                    {% trans "Смотреть меню" %}
+{% block body_class %}s-legal s-home-page{% endblock %}
+
+{% block eyebrow %}
+<p class="legal-header__eyebrow">
+    <i class="fas fa-motorcycle" aria-hidden="true"></i>
+    {% trans "Доставка по Барановичам от 3 руб." %}
+</p>
+{% endblock %}
+
+{% block page_title %}{% trans "Пицца в Барановичах с доставкой" %}{% endblock %}
+
+{% block header_meta %}
+<div class="home-header-actions">
+    <a class="home-header-btn"
+       href="{% if categories %}#home-menu{% else %}{% url 'app_catalog:catalog' %}{% endif %}">
+        <i class="fas fa-utensils" aria-hidden="true"></i>
+        {% trans "Смотреть меню" %}
+    </a>
+    {% if selected_branch %}
+        {% with phone=selected_branch.first_phone %}
+            {% if phone.dial %}
+                <a class="home-header-btn home-header-btn--outline" href="tel:{{ phone.dial }}">
+                    <i class="fas fa-phone" aria-hidden="true"></i>
+                    {{ phone.phone }}
                 </a>
-                {% if selected_branch %}
-                    {% with phone=selected_branch.first_phone %}
-                        {% if phone.dial %}
-                            <a class="hp-btn hp-btn--outline" href="tel:{{ phone.dial }}">
-                                <i class="fas fa-phone" aria-hidden="true"></i>
-                                {{ phone.phone }}
-                            </a>
-                        {% endif %}
-                    {% endwith %}
-                {% endif %}
+            {% endif %}
+        {% endwith %}
+    {% endif %}
+</div>
+<ul class="home-header-facts">
+    <li>
+        <i class="fas fa-truck" aria-hidden="true"></i>
+        {% trans "Доставка по городу — 3 руб." %}
+    </li>
+    <li>
+        <i class="fas fa-tag" aria-hidden="true"></i>
+        {% trans "Бесплатно при заказе от 20 руб." %}
+    </li>
+    {% if selected_branch %}
+        <li>
+            <i class="fas fa-map-marker-alt" aria-hidden="true"></i>
+            {{ selected_branch.address }}
+        </li>
+    {% endif %}
+</ul>
+{% endblock %}
+
+{% block lead %}
+<p class="legal-lead">{% trans "Свежая пицца, горячие блюда, напитки и комбо-наборы. Выбирайте блюда в меню и оформляйте заказ онлайн — привезём горячим." %}</p>
+{% endblock %}
+
+{% block content %}
+<div class="legal-blocks">
+
+    {% if announcements %}
+    <section class="legal-block home-alerts" aria-label="{% trans 'Актуальные акции' %}">
+        {% for announcement in announcements %}
+            <div class="home-alert">
+                <i class="fas fa-bullhorn" aria-hidden="true"></i>
+                <span>{{ announcement.text }}</span>
             </div>
-            <ul class="hp-hero__facts">
-                <li>
-                    <i class="fas fa-truck" aria-hidden="true"></i>
-                    {% trans "Доставка по городу — 3 руб." %}
-                </li>
-                <li>
-                    <i class="fas fa-tag" aria-hidden="true"></i>
-                    {% trans "Бесплатно при заказе от 20 руб." %}
-                </li>
-                {% if selected_branch %}
-                    <li>
-                        <i class="fas fa-map-marker-alt" aria-hidden="true"></i>
-                        {{ selected_branch.address }}
-                    </li>
+        {% endfor %}
+    </section>
+    {% endif %}
+
+    {% comment %}
+    ЛЕГАСИ-КОД: слайдшоу Swiper с комбо-наборами больше не используется.
+    Оставляем разметку для истории; данные slides также закомментированы в
+    app_home/views.py. Стили и скрипты слайдера отключены в блоках выше/ниже.
+    <section class="hp-section hp-slides" aria-roledescription="carousel"
+             aria-label="{% trans 'Актуальные комбо-наборы' %}">
+        <div class="swiper-container">
+            <div class="swiper-wrapper">
+                {% for slide in slides %}
+                    <div class="swiper-slide">
+                        <img src="{% static slide.image %}" alt="{{ slide.alt }}"
+                             {% if forloop.first %}fetchpriority="high"{% endif %}>
+                    </div>
+                {% endfor %}
+            </div>
+            <div class="swiper-button-next" aria-label="{% trans 'Следующий слайд' %}"></div>
+            <div class="swiper-button-prev" aria-label="{% trans 'Предыдущий слайд' %}"></div>
+            <div class="swiper-pagination"></div>
+        </div>
+    </section>
+    {% endcomment %}
+
+    {% if categories %}
+    <section class="legal-block home-section" id="home-menu">
+        <div class="home-section__head">
+            <h2 class="legal-block__title">{% trans "Наше меню" %}</h2>
+            <p class="home-section__sub">{% trans "Выберите категорию, чтобы посмотреть состав, размеры и цены." %}</p>
+        </div>
+        <div class="home-category-grid">
+            {% for category in categories %}
+                <a class="home-category-card"
+                   href="{% url 'app_catalog:category_detail' category.slug %}">
+                    <span class="home-category-card__media">
+                        {% if category.image %}
+                            <img src="{{ category.image.url }}" alt="{{ category.name }}"
+                                 loading="lazy" decoding="async">
+                        {% else %}
+                            <img src="{% static 'img/No-Image-Placeholder.svg' %}" alt="{{ category.name }}"
+                                 loading="lazy" decoding="async">
+                        {% endif %}
+                    </span>
+                    <span class="home-category-card__arrow" aria-hidden="true">
+                        <i class="fas fa-arrow-right"></i>
+                    </span>
+                    <span class="home-category-card__name">{{ category.name }}</span>
+                </a>
+            {% endfor %}
+        </div>
+    </section>
+    {% endif %}
+
+    {% if featured_products %}
+    <section class="legal-block home-section">
+        <div class="home-section__head">
+            <h2 class="legal-block__title">{% trans "Наши новинки" %}</h2>
+            <p class="home-section__sub">{% trans "Свежие позиции, которые готовятся из свежих ингредиентов." %}</p>
+            <a class="home-section__link" href="{% url 'app_catalog:catalog' %}">
+                {% trans "Всё меню" %}
+                <i class="fas fa-arrow-right" aria-hidden="true"></i>
+            </a>
+        </div>
+        <div class="home-product-grid">
+            {% for product in featured_products %}
+                <article class="home-product-card">
+                    <a class="home-product-card__media" href="{% url 'app_catalog:item_detail' product.slug %}">
+                        {% if product.image %}
+                            <img src="{{ product.image.url }}" alt="{{ product.name }}"
+                                 loading="lazy" decoding="async">
+                        {% else %}
+                            <img src="{% static 'img/No-Image-Placeholder.svg' %}" alt="{{ product.name }}"
+                                 loading="lazy" decoding="async">
+                        {% endif %}
+                        {% if product.is_weekly_special or product.is_combo or product.is_spicy %}
+                            <span class="home-product-card__badges">
+                                {% if product.is_weekly_special %}
+                                    <span class="home-badge home-badge--accent">{% trans "Пицца недели" %}</span>
+                                {% endif %}
+                                {% if product.is_combo %}
+                                    <span class="home-badge">{% trans "Комбо" %}</span>
+                                {% endif %}
+                                {% if product.is_spicy %}
+                                    <span class="home-badge home-badge--hot">{% trans "Острый" %}</span>
+                                {% endif %}
+                            </span>
+                        {% endif %}
+                    </a>
+                    <div class="home-product-card__body">
+                        <h3 class="home-product-card__title">
+                            <a href="{% url 'app_catalog:item_detail' product.slug %}">{{ product.name }}</a>
+                        </h3>
+                        {% if product.description %}
+                            <p class="home-product-card__desc">{{ product.description|truncatewords:14 }}</p>
+                        {% endif %}
+                    </div>
+                    <div class="home-product-card__foot">
+                        {% if product.min_price %}
+                            <span class="home-product-card__price">
+                                {% blocktrans with price=product.min_price|floatformat:2 %}от {{ price }} руб.{% endblocktrans %}
+                            </span>
+                        {% else %}
+                            <span class="home-product-card__price home-product-card__price--empty">{% trans "Цена не указана" %}</span>
+                        {% endif %}
+                        <a class="home-btn home-btn--primary home-btn--sm"
+                           href="{% url 'app_catalog:item_detail' product.slug %}">{% trans "Заказать" %}</a>
+                    </div>
+                </article>
+            {% endfor %}
+        </div>
+    </section>
+    {% endif %}
+
+    {% include "app_home/includes/vacancy.html" %}
+
+    <section class="legal-block home-section">
+        <div class="home-section__head">
+            <h2 class="legal-block__title">{% trans "Доставка и контакты" %}</h2>
+        </div>
+        <div class="home-info-grid">
+            <article class="home-info-card">
+                <span class="home-info-card__icon" aria-hidden="true"><i class="fas fa-truck"></i></span>
+                <h3 class="home-info-card__title">{% trans "Доставка" %}</h3>
+                <p class="home-info-card__text">{% trans "Доставка по городу — 3 руб. При заказе от 20 руб. доставка бесплатная." %}</p>
+                <a class="home-info-card__link" href="{% url 'app_home:delivery' %}">{% trans "Подробнее о доставке" %}</a>
+            </article>
+            <article class="home-info-card">
+                <span class="home-info-card__icon" aria-hidden="true"><i class="fas fa-store"></i></span>
+                <h3 class="home-info-card__title">{% trans "Филиалы" %}</h3>
+                {% if branches %}
+                    <p class="home-info-card__text">{% trans "Solo Pizza — сеть пиццерий в Барановичах:" %}</p>
+                    <ul class="home-info-card__list">
+                        {% for branch in branches %}
+                            <li>{{ branch.address }}</li>
+                        {% endfor %}
+                    </ul>
+                {% else %}
+                    <p class="home-info-card__text">{% trans "Филиалы скоро появятся." %}</p>
                 {% endif %}
-            </ul>
+                <a class="home-info-card__link" href="{% url 'app_home:contacts' %}">{% trans "Контакты" %}</a>
+            </article>
+            <article class="home-info-card">
+                <span class="home-info-card__icon" aria-hidden="true"><i class="fas fa-pizza-slice"></i></span>
+                <h3 class="home-info-card__title">{% trans "О нас" %}</h3>
+                <p class="home-info-card__text">{% trans "Готовим пиццу из свежих ингредиентов и доставляем горячей по всему городу." %}</p>
+                <a class="home-info-card__link" href="{% url 'app_home:info' %}">{% trans "О компании" %}</a>
+            </article>
         </div>
     </section>
 
-    {% if announcements %}
-        <section class="hp-announcement" aria-label="{% trans 'Актуальные акции' %}">
-            {% for announcement in announcements %}
-                <div class="hp-announcement__item">
-                    <i class="fas fa-bullhorn" aria-hidden="true"></i>
-                    <span>{{ announcement.text }}</span>
-                </div>
-            {% endfor %}
-        </section>
-    {% endif %}
-
-    <div class="hp-container">
-        {% if slides %}
-            <section class="hp-section hp-slides" aria-roledescription="carousel"
-                     aria-label="{% trans 'Актуальные комбо-наборы' %}">
-                <div class="swiper-container">
-                    <div class="swiper-wrapper">
-                        {% for slide in slides %}
-                            <div class="swiper-slide">
-                                <img src="{% static slide.image %}" alt="{{ slide.alt }}"
-                                     {% if forloop.first %}fetchpriority="high"{% endif %}>
-                            </div>
-                        {% endfor %}
-                    </div>
-                    <div class="swiper-button-next" aria-label="{% trans 'Следующий слайд' %}"></div>
-                    <div class="swiper-button-prev" aria-label="{% trans 'Предыдущий слайд' %}"></div>
-                    <div class="swiper-pagination"></div>
-                </div>
-            </section>
-        {% endif %}
-
-        {% if categories %}
-            <section class="hp-section" id="hp-menu">
-                <div class="hp-head">
-                    <h2 class="hp-head__title">{% trans "Наше меню" %}</h2>
-                    <div class="divider"></div>
-                    <p class="hp-head__sub">{% trans "Выберите категорию, чтобы посмотреть состав, размеры и цены." %}</p>
-                </div>
-                <div class="hp-menu__grid">
-                    {% for category in categories %}
-                        <a class="hp-cat"
-                           href="{% url 'app_catalog:category_detail' category.slug %}">
-                            <div class="hp-cat__media">
-                                {% if category.image %}
-                                    <img src="{{ category.image.url }}" alt="{{ category.name }}"
-                                         loading="lazy" decoding="async">
-                                {% else %}
-                                    <img src="{% static 'img/No-Image-Placeholder.svg' %}" alt="{{ category.name }}"
-                                         loading="lazy" decoding="async">
-                                {% endif %}
-                            </div>
-                            <span class="hp-cat__arrow" aria-hidden="true">
-                                <i class="fas fa-arrow-right"></i>
-                            </span>
-                            <p class="hp-cat__name">{{ category.name }}</p>
-                        </a>
-                    {% endfor %}
-                </div>
-            </section>
-        {% endif %}
-
-        {% if featured_products %}
-            <section class="hp-section">
-                <div class="hp-head">
-                    <h2 class="hp-head__title">{% trans "Наши новинки" %}</h2>
-                    <div class="divider"></div>
-                    <p class="hp-head__sub">{% trans "Свежие позиции, которые готовятся из свежих ингредиентов." %}</p>
-                    <a class="hp-head__link" href="{% url 'app_catalog:catalog' %}">
-                        {% trans "Всё меню" %}
-                        <i class="fas fa-arrow-right" aria-hidden="true"></i>
-                    </a>
-                </div>
-                <div class="hp-grid">
-                    {% for product in featured_products %}
-                        <article class="hp-card">
-                            <a class="hp-card__media" href="{% url 'app_catalog:item_detail' product.slug %}">
-                                {% if product.image %}
-                                    <img src="{{ product.image.url }}" alt="{{ product.name }}"
-                                         loading="lazy" decoding="async">
-                                {% else %}
-                                    <img src="{% static 'img/No-Image-Placeholder.svg' %}" alt="{{ product.name }}"
-                                         loading="lazy" decoding="async">
-                                {% endif %}
-                                {% if product.is_weekly_special or product.is_combo or product.is_spicy %}
-                                    <div class="hp-card__badges">
-                                        {% if product.is_weekly_special %}
-                                            <span class="hp-badge hp-badge--accent">{% trans "Пицца недели" %}</span>
-                                        {% endif %}
-                                        {% if product.is_combo %}
-                                            <span class="hp-badge">{% trans "Комбо" %}</span>
-                                        {% endif %}
-                                        {% if product.is_spicy %}
-                                            <span class="hp-badge hp-badge--hot">{% trans "Острый" %}</span>
-                                        {% endif %}
-                                    </div>
-                                {% endif %}
-                            </a>
-                            <div class="hp-card__body">
-                                <h3 class="hp-card__title">
-                                    <a href="{% url 'app_catalog:item_detail' product.slug %}">{{ product.name }}</a>
-                                </h3>
-                                {% if product.description %}
-                                    <p class="hp-card__desc">{{ product.description|truncatewords:14 }}</p>
-                                {% endif %}
-                            </div>
-                            <div class="hp-card__foot">
-                                {% if product.min_price %}
-                                    <div class="hp-card__price">
-                                        {% blocktrans with price=product.min_price|floatformat:2 %}от {{ price }} руб.{% endblocktrans %}
-                                    </div>
-                                {% else %}
-                                    <div class="hp-card__price hp-card__price--empty">{% trans "Цена не указана" %}</div>
-                                {% endif %}
-                                <a class="hp-btn hp-btn--primary hp-btn--sm"
-                                   href="{% url 'app_catalog:item_detail' product.slug %}">{% trans "Заказать" %}</a>
-                            </div>
-                        </article>
-                    {% endfor %}
-                </div>
-            </section>
-        {% endif %}
-
-        {% include "app_home/includes/vacancy.html" %}
-
-        <section class="hp-section">
-            <div class="hp-head">
-                <h2 class="hp-head__title">{% trans "Доставка и контакты" %}</h2>
-                <div class="divider"></div>
-            </div>
-            <div class="hp-info">
-                <div class="hp-info__card">
-                    <span class="hp-info__icon" aria-hidden="true">
-                        <i class="fas fa-truck"></i>
-                    </span>
-                    <h3 class="hp-info__title">{% trans "Доставка" %}</h3>
-                    <p class="hp-info__text">{% trans "Доставка по городу — 3 руб. При заказе от 20 руб. доставка бесплатная." %}</p>
-                    <a class="hp-info__link" href="{% url 'app_home:delivery' %}">{% trans "Подробнее о доставке" %}</a>
-                </div>
-                <div class="hp-info__card">
-                    <span class="hp-info__icon" aria-hidden="true">
-                        <i class="fas fa-store"></i>
-                    </span>
-                    <h3 class="hp-info__title">{% trans "Филиалы" %}</h3>
-                    {% if branches %}
-                        <p class="hp-info__text">{% trans "Solo Pizza — сеть пиццерий в Барановичах:" %}</p>
-                        <ul class="hp-info__list">
-                            {% for branch in branches %}
-                                <li class="hp-info__list-item">{{ branch.address }}</li>
-                            {% endfor %}
-                        </ul>
-                    {% else %}
-                        <p class="hp-info__text">{% trans "Филиалы скоро появятся." %}</p>
-                    {% endif %}
-                    <a class="hp-info__link" href="{% url 'app_home:contacts' %}">{% trans "Контакты" %}</a>
-                </div>
-                <div class="hp-info__card">
-                    <span class="hp-info__icon" aria-hidden="true">
-                        <i class="fas fa-pizza-slice"></i>
-                    </span>
-                    <h3 class="hp-info__title">{% trans "О нас" %}</h3>
-                    <p class="hp-info__text">{% trans "Готовим пиццу из свежих ингредиентов и доставляем горячей по всему городу." %}</p>
-                    <a class="hp-info__link" href="{% url 'app_home:info' %}">{% trans "О компании" %}</a>
-                </div>
-            </div>
-        </section>
-    </div>
-</main>
+</div>
 {% endblock %}
+
+{% block footer_actions %}
+<a href="{% url 'app_catalog:catalog' %}" class="legal-footer__cta">{% trans "В каталог" %}</a>
+<a href="{% url 'app_home:delivery' %}" class="legal-footer__cta legal-footer__cta--secondary">{% trans "Доставка" %}</a>
+{% endblock %}
+
 {% block scripts %}
-    <script src="{% static 'js/swiper-bundle.min.js' %}" defer></script>
-    <script src="{% static 'js/swiper.js' %}"></script>
+{% comment %}
+ЛЕГАСИ-КОД: слайдшоу Swiper отключено, скрипты слайдера больше не нужны.
+<script src="{% static 'js/swiper-bundle.min.js' %}" defer></script>
+<script src="{% static 'js/swiper.js' %}"></script>
+{% endcomment %}
 {% endblock %}
