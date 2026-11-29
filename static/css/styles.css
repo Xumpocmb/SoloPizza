@@ -12869,6 +12869,11 @@ body.params-modal-active {
         align-items: flex-start;
     }
 
+    .s-legal.s-home-page .home-section__sub {
+        flex: 0 0 auto;
+        width: 100%;
+    }
+
     .s-legal.s-home-page .home-info-grid {
         grid-template-columns: 1fr;
     }
