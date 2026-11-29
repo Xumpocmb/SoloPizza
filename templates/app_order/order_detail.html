@@ -168,12 +168,16 @@
         </div>
 
         <div class="edit-mode" id="editOrderForm" style="display: none;">
+            <div class="edit-mode__head">
+                <span class="edit-mode__title">{% trans "Редактирование заказа" %}</span>
+                <span class="edit-mode__hint">{% trans "После сохранения сумма заказа пересчитается" %}</span>
+            </div>
             <form method="POST" action="{% url 'app_order:update_order' order.id %}" class="order-edit-form">
                 {% csrf_token %}
 
-                <div class="form-group">
-                    <label>{% trans "Способ получения:" %}</label>
-                    <div class="radio-group">
+                <div class="form-group detail-form-group">
+                    <span class="detail-form-label">{% trans "Способ получения:" %}</span>
+                    <div class="radio-group detail-radio-group">
                         {% for radio in form.delivery_type %}
                             <div class="radio-item">
                                 {{ radio.tag }}
@@ -183,15 +187,15 @@
                     </div>
                 </div>
 
-                <div class="form-group" id="address-field"
-                     {% if form.delivery_type.value == 'delivery' %}style="display: block"{% else %}style="display: none"{% endif %}>
-                    <label for="{{ form.address.id_for_label }}">{% trans "Адрес доставки:" %}</label>
+                <div class="form-group detail-form-group" id="address-field"
+                     {% if form.delivery_type.value != 'delivery' %}style="display: none"{% endif %}>
+                    <label class="detail-form-label" for="{{ form.address.id_for_label }}">{% trans "Адрес доставки:" %}</label>
                     {{ form.address }}
                 </div>
 
-                <div class="form-group">
-                    <label>{% trans "Способ оплаты:" %}</label>
-                    <div class="radio-group">
+                <div class="form-group detail-form-group">
+                    <span class="detail-form-label">{% trans "Способ оплаты:" %}</span>
+                    <div class="radio-group detail-radio-group">
                         {% for radio in form.payment_method %}
                             <div class="radio-item">
                                 {{ radio.tag }}
@@ -201,65 +205,64 @@
                     </div>
                 </div>
 
-                <div id="split-payment-fields" style="display: none;">
-                    <div class="form-group">
-                        <label for="{{ form.cash_amount.id_for_label }}">{% trans "Наличные:" %}</label>
+                <div id="split-payment-fields" class="detail-split-panel" style="display: none;">
+                    <div class="detail-split-panel__title">{% trans "Раздельная оплата" %}</div>
+                    <div class="form-group detail-form-group">
+                        <label class="detail-form-label" for="{{ form.cash_amount.id_for_label }}">{% trans "Наличные:" %}</label>
                         {{ form.cash_amount }}
                     </div>
-                    <div class="form-group">
-                        <label for="{{ form.card_amount.id_for_label }}">{% trans "Карта:" %}</label>
+                    <div class="form-group detail-form-group">
+                        <label class="detail-form-label" for="{{ form.card_amount.id_for_label }}">{% trans "Карта:" %}</label>
                         {{ form.card_amount }}
                     </div>
-                    <div class="form-group">
-                        <label for="{{ form.noname_amount.id_for_label }}">{% trans "Безналичные:" %}</label>
+                    <div class="form-group detail-form-group">
+                        <label class="detail-form-label" for="{{ form.noname_amount.id_for_label }}">{% trans "Безналичные:" %}</label>
                         {{ form.noname_amount }}
                     </div>
-                    <div class="form-group">
-                        <small class="text-muted">{% blocktrans with total=order.total_price|floatformat:2 %}Общая сумма раздельной оплаты должна совпадать с итоговой суммой заказа ({{ total }} руб.){% endblocktrans %}</small>
-                    </div>
+                    <p class="detail-form-hint">{% blocktrans with total=order.total_price|floatformat:2 %}Общая сумма раздельной оплаты должна совпадать с итоговой суммой заказа ({{ total }} руб.){% endblocktrans %}</p>
                 </div>
 
-                <div class="form-group checkbox-group">
+                <div class="form-group detail-form-group detail-form-group--switch">
                     {{ form.payment_status }}
-                    <label for="{{ form.payment_status.id_for_label }}">{% trans "Заказ оплачен" %}</label>
+                    <label class="detail-check-label" for="{{ form.payment_status.id_for_label }}">{% trans "Заказ оплачен" %}</label>
                 </div>
 
-                <div class="form-group">
-                    <label>{% trans "Имя заказчика:" %}</label>
+                <div class="form-group detail-form-group">
+                    <label class="detail-form-label" for="{{ form.customer_name.id_for_label }}">{% trans "Имя заказчика:" %}</label>
                     {{ form.customer_name }}
                 </div>
 
-                <div class="form-group">
-                    <label>{% trans "Телефон:" %}</label>
+                <div class="form-group detail-form-group">
+                    <label class="detail-form-label" for="{{ form.phone_number.id_for_label }}">{% trans "Телефон:" %}</label>
                     {{ form.phone_number }}
                 </div>
 
-                <div class="form-group">
-                    <label>{% trans "Готов к:" %}</label>
+                <div class="form-group detail-form-group">
+                    <label class="detail-form-label" for="{{ form.ready_by.id_for_label }}">{% trans "Готов к:" %}</label>
                     {{ form.ready_by }}
                 </div>
 
-                <div class="form-group">
-                    <label>{% trans "Доставка к:" %}</label>
+                <div class="form-group detail-form-group">
+                    <label class="detail-form-label" for="{{ form.delivery_by.id_for_label }}">{% trans "Доставка к:" %}</label>
                     {{ form.delivery_by }}
                 </div>
 
-                <div class="form-group">
-                    <label>{% trans "Комментарий:" %}</label>
+                <div class="form-group detail-form-group">
+                    <label class="detail-form-label" for="{{ form.comment.id_for_label }}">{% trans "Комментарий:" %}</label>
                     {{ form.comment }}
                 </div>
 
-                <div class="form-group checkbox-group">
+                <div class="form-group detail-form-group detail-form-group--switch">
                     {{ form.is_partner }}
-                    <label for="{{ form.is_partner.id_for_label }}">{% trans "Партнёр" %}</label>
+                    <label class="detail-check-label" for="{{ form.is_partner.id_for_label }}">{% trans "Партнёр" %}</label>
                 </div>
 
-                <div class="form-group">
-                    <label>{% trans "Процент скидки:" %}</label>
+                <div class="form-group detail-form-group">
+                    <label class="detail-form-label" for="{{ form.partner_discount_percent.id_for_label }}">{% trans "Процент скидки:" %}</label>
                     {{ form.partner_discount_percent }}
                 </div>
 
-                <div class="form-actions">
+                <div class="form-actions detail-form-actions">
                     <button type="button" class="cancel-button" id="cancelEditBtn">{% trans "Отмена" %}</button>
                     <button type="submit" class="save-button">{% trans "Сохранить изменения" %}</button>
                 </div>
@@ -418,7 +421,7 @@
                 }
                 const selectedDelivery = document.querySelector('input[name="delivery_type"]:checked')
                 if (selectedDelivery && selectedDelivery.value === 'delivery') {
-                    addressField.style.display = 'block'
+                    addressField.style.display = ''
                 } else {
                     addressField.style.display = 'none'
                 }
@@ -431,7 +434,7 @@
 
                 if (isPartnerCheckbox && partnerDiscountField) {
                     if (isPartnerCheckbox.checked) {
-                        partnerDiscountField.style.display = 'block'
+                        partnerDiscountField.style.display = ''
                     } else {
                         partnerDiscountField.style.display = 'none'
                     }
@@ -443,13 +446,15 @@
                 const splitPaymentFields = document.getElementById('split-payment-fields');
 
                 if (selectedPaymentMethod && selectedPaymentMethod.value === 'split') {
-                    splitPaymentFields.style.display = 'block';
+                    splitPaymentFields.style.display = '';
                 } else {
                     splitPaymentFields.style.display = 'none';
                 }
             }
 
             if (editBtn && editForm && viewDetails) {
+                const summaryCard = editBtn.closest('.detail-summary')
+
                 toggleAddressField()
                 togglePartnerDiscountField()
                 toggleSplitPaymentFields()
@@ -458,6 +463,9 @@
                     viewDetails.style.display = 'none'
                     editForm.style.display = 'block'
                     editBtn.style.display = 'none'
+                    if (summaryCard) {
+                        summaryCard.classList.add('is-editing')
+                    }
                     toggleSplitPaymentFields(); // Show/hide split payment fields after form is displayed
                 })
 
@@ -466,6 +474,9 @@
                         editForm.style.display = 'none'
                         viewDetails.style.display = 'block'
                         editBtn.style.display = 'flex'
+                        if (summaryCard) {
+                            summaryCard.classList.remove('is-editing')
+                        }
                     })
                 }
 
