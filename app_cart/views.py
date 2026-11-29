@@ -3,6 +3,8 @@ import json
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.urls import reverse
+from django.utils.translation import gettext_lazy as _
 from .session_cart import SessionCart
 from django.db.models import Sum
 from django.http import HttpResponseRedirect, JsonResponse
@@ -128,6 +130,10 @@ def view_cart(request):
     context = {
         "items": enriched_items,
         "subtotal": subtotal,
+        "breadcrumbs": [
+            {"title": _("Главная"), "url": "/"},
+            {"title": _("Корзина"), "url": reverse("app_cart:view_cart")},
+        ],
     }
 
     # Сотруднику даём выбрать заказ текущего дня и филиала, в который добавить корзину

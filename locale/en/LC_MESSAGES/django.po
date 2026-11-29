@@ -1414,3 +1414,11 @@ msgstr "No sauces available"
 #: templates/app_catalog/item_detail.html
 msgid "Цена"
 msgstr "Price"
+
+#: templates/app_cart/cart.html
+msgid "Просмотрите выбранные товары, измените количество и оформите заказ с доставкой по городу."
+msgstr "Review your items, change the quantity, and place an order with city delivery."
+
+#: templates/app_cart/cart.html
+msgid "В каталог"
+msgstr "Go to catalog"

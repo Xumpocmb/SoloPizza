@@ -1,9 +1,11 @@
+from django.conf import settings
 from django.test import TestCase, Client
 from django.urls import reverse
 from django.contrib.auth import get_user_model
 from decimal import Decimal
 from app_catalog.models import Category, PizzaAddon, PizzaBoard, PizzaSizes, Product, ProductVariant, BoardParams, PizzaSauce, AddonParams
 from app_cart.models import CartItem
+from app_cart.urls import urlpatterns as cart_patterns
 from app_home.models import CafeBranch, Discount
 from app_order.models import Order, OrderItem
 
@@ -218,3 +220,103 @@ class CartTotalsTests(TestCase):
         self.assertEqual(order_calculation["discount_percent"], Decimal("30"))
         self.assertEqual(order_calculation["final_total"], Decimal("56.00"))
         self.assertEqual(self.cart_item.calculate_cart_item_total()["final_total"], Decimal("80.00"))
+
+
+class CartUnifiedLayoutTests(TestCase):
+    """Страница корзины использует общий DOM-каркас app_home."""
+
+    SKELETON = (
+        '<main class="legal-page">',
+        '<div class="legal-page__container">',
+        '<nav class="legal-breadcrumbs"',
+        '<header class="legal-header">',
+        '<p class="legal-header__eyebrow">',
+        '<h1 class="legal-header__title">',
+        '<p class="legal-lead">',
+        '<div class="legal-blocks">',
+        '<footer class="legal-footer">',
+    )
+
+    def setUp(self):
+        self.category = Category.objects.create(name="Пицца", slug="pizza")
+        self.product = Product.objects.create(
+            name="Пепперони", slug="pepperoni", category=self.category
+        )
+        self.variant = ProductVariant.objects.create(
+            product=self.product, price=Decimal("12.50")
+        )
+
+    def fill_cart(self):
+        self.client.post(
+            reverse("app_cart:add_to_cart", args=[self.product.slug]),
+            {"variant_id": self.variant.id, "quantity": 2},
+        )
+
+    def assert_unified_layout(self):
+        response = self.client.get(reverse("app_cart:view_cart"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertTemplateUsed(response, "app_cart/cart.html")
+        self.assertTemplateUsed(response, "app_home/legal_base.html")
+        self.assertTemplateUsed(response, "app_home/includes/breadcrumbs.html")
+        self.assertContains(response, '<link rel="canonical"', 1)
+
+        html = response.content.decode()
+        positions = []
+        for marker in self.SKELETON:
+            self.assertIn(marker, html, f"отсутствует {marker}")
+            positions.append(html.index(marker))
+        self.assertEqual(positions, sorted(positions), "нарушен порядок DOM-каркаса")
+
+        return response
+
+    def test_empty_cart_layout(self):
+        response = self.assert_unified_layout()
+        self.assertContains(response, "Ваша корзина пуста")
+
+    def test_filled_cart_layout(self):
+        self.fill_cart()
+        response = self.assert_unified_layout()
+        self.assertContains(response, 'class="cart-item-card')
+        self.assertContains(response, "Итого к оплате:")
+
+    def test_staff_cart_layout(self):
+        staff = User.objects.create_user(
+            username="staff", password="Sup3r-secret", is_staff=True
+        )
+        self.client.force_login(staff)
+        self.fill_cart()
+
+        response = self.assert_unified_layout()
+        self.assertContains(response, 'id="showAddToOrder"')
+
+
+class CartCoverageTests(TestCase):
+    """Автоматически проверяет, что страница корзины не выпала из каркаса."""
+
+    NON_PAGE_URLS = {"add_to_cart", "update_quantity", "remove_item"}
+
+    def test_all_page_templates_extend_legal_base(self):
+        templates_dir = settings.BASE_DIR / "templates" / "app_cart"
+        page_templates = [
+            path
+            for path in templates_dir.rglob("*.html")
+            if "includes" not in path.parts and not path.name.startswith("_")
+        ]
+        self.assertTrue(page_templates, "Не найдено ни одного шаблона страницы app_cart")
+
+        for path in sorted(page_templates):
+            with self.subTest(template=path.relative_to(settings.BASE_DIR)):
+                lines = [
+                    line.strip()
+                    for line in path.read_text(encoding="utf-8").splitlines()
+                    if line.strip()
+                ]
+                self.assertEqual(lines[0], "{% extends 'app_home/legal_base.html' %}")
+
+    def test_all_rendered_urls_are_covered(self):
+        expected = {pattern.name for pattern in cart_patterns} - self.NON_PAGE_URLS
+        self.assertEqual(expected, {"view_cart"})
+
+        response = self.client.get(reverse("app_cart:view_cart"))
+        self.assertEqual(response.status_code, 200)

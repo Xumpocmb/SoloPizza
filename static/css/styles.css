@@ -10416,3 +10416,8 @@ body.params-modal-active {
         width: 100%;
     }
 }
+
+/* Корзине нужна широкая колонка под строки товара и итоги. */
+:where(.s-legal.s-cart) .legal-page__container {
+    max-width: 1200px;
+}

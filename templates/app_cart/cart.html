@@ -1,5 +1,5 @@
-{% extends 'base.html' %}
-{% load static %}
+{% extends 'app_home/legal_base.html' %}
+{% load static i18n %}
 {% load cart_tags %}
 {% load order_availability %}
 
@@ -9,181 +9,189 @@
 {% block og_description %}Корзина заказа Solo Pizza в Барановичах - просмотрите выбранные товары, измените количество и оформите заказ с доставкой по городу.{% endblock %}
 {% block twitter_description %}Корзина заказа Solo Pizza в Барановичах - просмотрите выбранные товары, измените количество и оформите заказ с доставкой по городу.{% endblock %}
 
-{% block body_class %}s-cart{% endblock %}
+{% block body_class %}s-legal s-cart{% endblock %}
 
-{% block main %}
-    <main class="cart-page">
-        <div class="cart-container">
-            <h1 class="cart-title">Корзина заказа - Solo Pizza</h1>
+{% block eyebrow %}<p class="legal-header__eyebrow">{% trans "Корзина" %}</p>{% endblock %}
 
-            {% if items %}
-                <div class="cart-items-list">
-                    {% for item_data in items %}
-                        {% with item=item_data.object %}
-                        <div class="cart-item-card {% if not item_data.object|is_available_in_branch:selected_branch %}unavailable{% endif %}">
-                            <!-- Изображение товара -->
-                            <div class="cart-item-image">
-                                {% if item_data.object.image %}
-                                    <img src="{{ item_data.object.image.url }}" alt="{{ item_data.object.name }}" class="item-img">
-                                {% else %}
-                                    <img src="{% static 'img/test.jpg' %}" alt="{{ item_data.object.name }}" class="item-img">
-                                {% endif %}
-                            </div>
+{% block page_title %}Корзина заказа - Solo Pizza{% endblock %}
 
-                            <!-- Информация о товаре -->
-                            <div class="cart-item-details">
-                                <div class="item-header">
-                                    <h2 class="item-name">{{ item_data.object.name }}</h2>
-                                    {% if item_data.object.is_weekly_special and item_data.object.category.name == "Пицца" %}
-                                        <span class="discount-badge">Пицца недели</span>
-                                    {% endif %}
-                                </div>
+{% block lead %}
+<p class="legal-lead">{% trans "Просмотрите выбранные товары, измените количество и оформите заказ с доставкой по городу." %}</p>
+{% endblock %}
 
-                                <div class="item-options">
-                                    <!-- Размер -->
-                                    <div class="item-option">
-                                        <span class="option-label">Размер:</span>
-                                        <span class="option-value">
-                                            {% if item_data.variant.size %}
-                                                {{ item_data.variant.size.name }}
-                                            {% else %}
-                                                {{ item_data.variant.value }} {{ item_data.variant.get_unit_display }}
-                                            {% endif %}
-                                            ({{ item_data.variant.price }} руб.)
-                                        </span>
-                                    </div>
-
-                                    <!-- Борты -->
-                                    {% if item_data.board1 or item_data.board2 %}
-                                    <div class="item-option">
-                                        <span class="option-label">Борты:</span>
-                                        <ul class="board-list">
-                                            {% if item_data.board1 %}
-                                                <li>Борт 1: {{ item_data.board1.board.name }} (+{{ item_data.board1.price }} руб.)</li>
-                                            {% else %}
-                                                <li>Борт 1: Не выбран</li>
-                                            {% endif %}
-                                            {% if item_data.board2 %}
-                                                <li>Борт 2: {{ item_data.board2.board.name }} (+{{ item_data.board2.price }} руб.)</li>
-                                            {% else %}
-                                                <li>Борт 2: Не выбран</li>
-                                            {% endif %}
-                                        </ul>
-                                    </div>
-                                    {% endif %}
-
-                                    <!-- Соус -->
-                                    {% if item_data.sauce %}
-                                        <div class="item-option">
-                                            <span class="option-label">Соус:</span>
-                                            <span class="option-value">{{ item_data.sauce.name }}</span>
-                                        </div>
-                                    {% endif %}
-                                    
-                                    <!-- Напиток -->
-                                    {% if item_data.drink %}
-                                        <div class="item-option">
-                                            <span class="option-label">Напиток:</span>
-                                            <span class="option-value">{{ item_data.drink }}</span>
-                                        </div>
-                                    {% endif %}
-
-                                    <!-- Добавки -->
-                                    {% if item_data.addons|length > 0 %}
-                                        <div class="item-option">
-                                            <span class="option-label">Добавки:</span>
-                                            <ul class="addons-list">
-                                                {% for addon in item_data.addons %}
-                                                    <li>{{ addon.addon.name }} (+{{ addon.price }} руб.)</li>
-                                                {% endfor %}
-                                            </ul>
-                                        </div>
-                                    {% endif %}
-                                </div>
-
-                                <!-- Управление количеством и удалением -->
-                                <div class="item-controls">
-                                    <form method="post" action="{% url 'app_cart:update_quantity' item_data.item_key %}"
-                                          class="quantity-form">
-                                        {% csrf_token %}
-                                        <input type="hidden" name="item_key" value="{{ item_data.item_key }}">
-                                        <div class="quantity-selector">
-                                            <button type="submit" name="action" value="decrease"
-                                                    class="quantity-btn minus">-
-                                            </button>
-                                            <span class="quantity-value">{{ item_data.quantity }}</span>
-                                            <button type="submit" name="action" value="increase"
-                                                    class="quantity-btn plus">+
-                                            </button>
-                                        </div>
-                                    </form>
-
-                                    <form method="POST" action="{% url 'app_cart:remove_item' item_data.item_key %}"
-                                          class="remove-form">
-                                        {% csrf_token %}
-                                        <button type="submit" class="remove-btn">
-                                            <i class="fas fa-trash-alt"></i> Удалить
-                                        </button>
-                                    </form>
-                                </div>
-                            </div>
-
-                            <!-- Базовая цена -->
-                            <div class="item-total">
-                                <span class="total-price">{{ item_data.original_total|floatformat:2 }} руб.</span>
-                            </div>
-                        </div>
-                        {% endwith %}
-                    {% endfor %}
-                </div>
-
-                <!-- Итоговая сумма -->
-                <div class="cart-summary">
-                    <div class="summary-row total-row">
-                        <span class="summary-label">Итого к оплате:</span>
-                        <span class="summary-value">{{ subtotal|floatformat:2 }} руб.</span>
-                    </div>
-                </div>
-                    {% are_orders_available as orders_available %}
-                    <div class="cart-actions">
-                        {% if orders_available %}
-                            <a href="{% url 'app_order:checkout' %}" class="checkout-btn">Оформить заказ</a>
+{% block content %}
+<div class="legal-blocks">
+    {% if items %}
+        <div class="cart-items-list">
+            {% for item_data in items %}
+                {% with item=item_data.object %}
+                <div class="cart-item-card {% if not item_data.object|is_available_in_branch:selected_branch %}unavailable{% endif %}">
+                    <!-- Изображение товара -->
+                    <div class="cart-item-image">
+                        {% if item_data.object.image %}
+                            <img src="{{ item_data.object.image.url }}" alt="{{ item_data.object.name }}" class="item-img">
                         {% else %}
-                            <button class="checkout-btn disabled" disabled>Оформление заказов временно недоступно</button>
-                        {% endif %}
-                        {% if request.user.is_staff or request.user.is_superuser %}
-                            <button type="button" class="checkout-btn add-to-order-btn" id="showAddToOrder">Добавить к заказу</button>
+                            <img src="{% static 'img/test.jpg' %}" alt="{{ item_data.object.name }}" class="item-img">
                         {% endif %}
                     </div>
-                    {% if request.user.is_staff or request.user.is_superuser %}
-                        <form method="post" action="{% url 'app_order:add_cart_to_order' %}" class="add-to-order-panel" id="addToOrderPanel" style="display: none;">
-                            {% csrf_token %}
-                            <select name="order_id" class="add-to-order-select" required>
-                                <option value="">— выберите заказ —</option>
-                                {% for staff_order in staff_orders %}
-                                    <option value="{{ staff_order.id }}">№{{ staff_order.print_number }} · {{ staff_order.customer_name }} · {{ staff_order.total_price|floatformat:2 }} руб.</option>
-                                {% endfor %}
-                            </select>
-                            <button type="submit" class="checkout-btn add-to-order-submit" {% if not staff_orders %}disabled{% endif %}>Добавить</button>
-                        </form>
-                    {% endif %}
-                </div>
-                    
 
-            {% else %}
-                <!-- Пустая корзина -->
-                <div class="empty-cart-message">
-                    <div class="empty-cart-icon">
-                        <i class="fas fa-shopping-cart"></i>
+                    <!-- Информация о товаре -->
+                    <div class="cart-item-details">
+                        <div class="item-header">
+                            <h2 class="item-name">{{ item_data.object.name }}</h2>
+                            {% if item_data.object.is_weekly_special and item_data.object.category.name == "Пицца" %}
+                                <span class="discount-badge">Пицца недели</span>
+                            {% endif %}
+                        </div>
+
+                        <div class="item-options">
+                            <!-- Размер -->
+                            <div class="item-option">
+                                <span class="option-label">Размер:</span>
+                                <span class="option-value">
+                                    {% if item_data.variant.size %}
+                                        {{ item_data.variant.size.name }}
+                                    {% else %}
+                                        {{ item_data.variant.value }} {{ item_data.variant.get_unit_display }}
+                                    {% endif %}
+                                    ({{ item_data.variant.price }} руб.)
+                                </span>
+                            </div>
+
+                            <!-- Борты -->
+                            {% if item_data.board1 or item_data.board2 %}
+                            <div class="item-option">
+                                <span class="option-label">Борты:</span>
+                                <ul class="board-list">
+                                    {% if item_data.board1 %}
+                                        <li>Борт 1: {{ item_data.board1.board.name }} (+{{ item_data.board1.price }} руб.)</li>
+                                    {% else %}
+                                        <li>Борт 1: Не выбран</li>
+                                    {% endif %}
+                                    {% if item_data.board2 %}
+                                        <li>Борт 2: {{ item_data.board2.board.name }} (+{{ item_data.board2.price }} руб.)</li>
+                                    {% else %}
+                                        <li>Борт 2: Не выбран</li>
+                                    {% endif %}
+                                </ul>
+                            </div>
+                            {% endif %}
+
+                            <!-- Соус -->
+                            {% if item_data.sauce %}
+                                <div class="item-option">
+                                    <span class="option-label">Соус:</span>
+                                    <span class="option-value">{{ item_data.sauce.name }}</span>
+                                </div>
+                            {% endif %}
+
+                            <!-- Напиток -->
+                            {% if item_data.drink %}
+                                <div class="item-option">
+                                    <span class="option-label">Напиток:</span>
+                                    <span class="option-value">{{ item_data.drink }}</span>
+                                </div>
+                            {% endif %}
+
+                            <!-- Добавки -->
+                            {% if item_data.addons|length > 0 %}
+                                <div class="item-option">
+                                    <span class="option-label">Добавки:</span>
+                                    <ul class="addons-list">
+                                        {% for addon in item_data.addons %}
+                                            <li>{{ addon.addon.name }} (+{{ addon.price }} руб.)</li>
+                                        {% endfor %}
+                                    </ul>
+                                </div>
+                            {% endif %}
+                        </div>
+
+                        <!-- Управление количеством и удалением -->
+                        <div class="item-controls">
+                            <form method="post" action="{% url 'app_cart:update_quantity' item_data.item_key %}"
+                                  class="quantity-form">
+                                {% csrf_token %}
+                                <input type="hidden" name="item_key" value="{{ item_data.item_key }}">
+                                <div class="quantity-selector">
+                                    <button type="submit" name="action" value="decrease"
+                                            class="quantity-btn minus">-
+                                    </button>
+                                    <span class="quantity-value">{{ item_data.quantity }}</span>
+                                    <button type="submit" name="action" value="increase"
+                                            class="quantity-btn plus">+
+                                    </button>
+                                </div>
+                            </form>
+
+                            <form method="POST" action="{% url 'app_cart:remove_item' item_data.item_key %}"
+                                  class="remove-form">
+                                {% csrf_token %}
+                                <button type="submit" class="remove-btn">
+                                    <i class="fas fa-trash-alt"></i> Удалить
+                                </button>
+                            </form>
+                        </div>
                     </div>
-                    <p class="empty-text">Ваша корзина пуста</p>
-                    <a href="{% url 'app_catalog:catalog' %}" class="continue-shopping-btn">
-                        <i class="fas fa-arrow-left"></i> Вернуться к покупкам
-                    </a>
+
+                    <!-- Базовая цена -->
+                    <div class="item-total">
+                        <span class="total-price">{{ item_data.original_total|floatformat:2 }} руб.</span>
+                    </div>
                 </div>
+                {% endwith %}
+            {% endfor %}
+        </div>
+
+        <!-- Итоговая сумма -->
+        <div class="cart-summary">
+            <div class="summary-row total-row">
+                <span class="summary-label">Итого к оплате:</span>
+                <span class="summary-value">{{ subtotal|floatformat:2 }} руб.</span>
+            </div>
+        </div>
+
+        {% are_orders_available as orders_available %}
+        <div class="cart-actions">
+            {% if orders_available %}
+                <a href="{% url 'app_order:checkout' %}" class="checkout-btn">Оформить заказ</a>
+            {% else %}
+                <button class="checkout-btn disabled" disabled>Оформление заказов временно недоступно</button>
+            {% endif %}
+            {% if request.user.is_staff or request.user.is_superuser %}
+                <button type="button" class="checkout-btn add-to-order-btn" id="showAddToOrder">Добавить к заказу</button>
             {% endif %}
         </div>
-    </main>
+
+        {% if request.user.is_staff or request.user.is_superuser %}
+            <form method="post" action="{% url 'app_order:add_cart_to_order' %}" class="add-to-order-panel" id="addToOrderPanel" style="display: none;">
+                {% csrf_token %}
+                <select name="order_id" class="add-to-order-select" required>
+                    <option value="">— выберите заказ —</option>
+                    {% for staff_order in staff_orders %}
+                        <option value="{{ staff_order.id }}">№{{ staff_order.print_number }} · {{ staff_order.customer_name }} · {{ staff_order.total_price|floatformat:2 }} руб.</option>
+                    {% endfor %}
+                </select>
+                <button type="submit" class="checkout-btn add-to-order-submit" {% if not staff_orders %}disabled{% endif %}>Добавить</button>
+            </form>
+        {% endif %}
+    {% else %}
+        <!-- Пустая корзина -->
+        <div class="empty-cart-message">
+            <div class="empty-cart-icon">
+                <i class="fas fa-shopping-cart"></i>
+            </div>
+            <p class="empty-text">Ваша корзина пуста</p>
+            <a href="{% url 'app_catalog:catalog' %}" class="continue-shopping-btn">
+                <i class="fas fa-arrow-left"></i> Вернуться к покупкам
+            </a>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block footer_note %}{% trans "Выберите блюдо и оформите заказ онлайн." %}{% endblock %}
+{% block footer_actions %}
+<a href="{% url 'app_catalog:catalog' %}" class="legal-footer__cta">{% trans "В каталог" %}</a>
 {% endblock %}
 
 {% block scripts %}
