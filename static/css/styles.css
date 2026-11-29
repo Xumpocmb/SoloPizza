@@ -10738,3 +10738,140 @@ body.params-modal-active {
         justify-content: space-between;
     }
 }
+
+
+/* ==== Публичные страницы app_order на общем каркасе ====
+   Checkout, список заказов и детали заказа используют legal_base.html,
+   но сохраняют свои формы и таблицы. Здесь только стыковка с каркасом. */
+:where(.s-legal.s-checkout, .s-legal.s-order-list, .s-legal.s-order-detail) .legal-page__container {
+    max-width: 1200px;
+}
+
+:where(.s-legal.s-checkout) .checkout-layout {
+    grid-template-columns: minmax(0, 1fr) minmax(280px, 360px);
+    align-items: start;
+}
+
+:where(.s-legal.s-checkout) .checkout-form {
+    min-width: 0;
+}
+
+:where(.s-legal.s-checkout) .form-section:last-of-type {
+    margin-bottom: 0;
+    padding-bottom: 0;
+    border-bottom: 0;
+}
+
+:where(.s-legal.s-checkout) .checkout-alert p {
+    margin-bottom: 12px;
+}
+
+:where(.s-legal.s-checkout) .order-warning-text {
+    margin-top: 18px;
+    padding: 14px 16px;
+    border-radius: var(--legal-radius-sm);
+    background: var(--hover-bg);
+    color: var(--text-muted);
+    font-size: 0.85rem;
+    line-height: 1.6;
+    text-align: center;
+}
+
+:where(.s-legal.s-checkout) .order-warning-text p + p {
+    margin-top: 6px;
+}
+
+:where(.s-legal.s-checkout) .summary-item {
+    margin-bottom: 0;
+    padding-bottom: 12px;
+    border-bottom-color: var(--divider-color);
+}
+
+:where(.s-legal.s-checkout) .summary-item:last-child {
+    padding-bottom: 0;
+    border-bottom: 0;
+}
+
+:where(.s-legal.s-checkout) .summary-totals {
+    margin-top: 18px;
+    padding-top: 16px;
+    border-top: 1px solid var(--divider-color);
+}
+
+:where(.s-legal.s-order-list) .orders-block {
+    padding: 0;
+    overflow: hidden;
+}
+
+:where(.s-legal.s-order-list) .orders-table {
+    margin-bottom: 0;
+    border-radius: 0;
+}
+
+:where(.s-legal.s-order-list) .pagination-block {
+    padding: 14px 16px;
+}
+
+:where(.s-legal.s-order-list) .pagination-block .pagination {
+    justify-content: center;
+}
+
+:where(.s-legal.s-order-detail) .order-detail-layout {
+    grid-template-columns: minmax(0, 1fr) minmax(300px, 380px);
+    align-items: start;
+}
+
+:where(.s-legal.s-order-detail) .order-header-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 14px;
+    margin-top: 12px;
+    color: var(--text-muted);
+    font-size: 0.9rem;
+}
+
+:where(.s-legal.s-order-detail) .order-header-meta__link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: var(--hover-bg);
+    color: var(--accent-color);
+    text-decoration: none;
+}
+
+:where(.s-legal.s-order-detail) .order-header-meta__link:hover {
+    background: var(--accent-color-rgba);
+}
+
+:where(.s-legal.s-order-detail) .order-summary {
+    position: sticky;
+    top: 20px;
+}
+
+:where(.s-legal.s-order-detail) .summary-total {
+    margin-top: 18px;
+    padding-top: 16px;
+    border-top: 1px solid var(--divider-color);
+}
+
+@media (max-width: 900px) {
+    :where(.s-legal.s-checkout) .checkout-layout,
+    :where(.s-legal.s-order-detail) .order-detail-layout {
+        grid-template-columns: 1fr;
+    }
+
+    :where(.s-legal.s-checkout) .order-summary,
+    :where(.s-legal.s-order-detail) .order-summary {
+        position: static;
+    }
+}
+
+@media (max-width: 992px) {
+    :where(.s-legal.s-order-list) .orders-block {
+        overflow-x: auto;
+    }
+}

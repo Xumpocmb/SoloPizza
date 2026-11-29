@@ -1,4 +1,4 @@
-{% extends 'base.html' %}
+{% extends 'app_home/legal_base.html' %}
 {% load static i18n %}
 
 {% block title %}Заказ №{{ order.print_number }} - Solo Pizza{% endblock %}
@@ -7,509 +7,492 @@
 {% block og_description %}{% trans "Детали заказа Solo Pizza - просмотрите информацию о вашем заказе, статус доставки и состав заказа." %}{% endblock %}
 {% block twitter_description %}{% trans "Детали заказа Solo Pizza - просмотрите информацию о вашем заказе, статус доставки и состав заказа." %}{% endblock %}
 
-{% block scripts %}
-    {{ block.super }}
+{% block body_class %}s-legal s-order-detail{% endblock %}
+
+{% block eyebrow %}<p class="legal-header__eyebrow">{% trans "Мои заказы" %}</p>{% endblock %}
+{% block page_title %}{% blocktrans with order_number=order.print_number %}Заказ #{{ order_number }}{% endblocktrans %}{% endblock %}
+{% block header_meta %}
+    <div class="order-header-meta">
+        {% if request.user.is_staff or request.user.is_superuser %}
+            <a href="{% url 'app_order:print_non_fastfood_check' order.id %}"
+               target="_blank"
+               class="order-header-meta__link"
+               title="{% trans "Скачать чек" %}">
+                <i class="fas fa-file-pdf"></i>
+            </a>
+            <a href="{% url 'app_order:print_fastfood_check' order.id %}"
+               target="_blank"
+               class="order-header-meta__link"
+               title="{% trans "Скачать чек фастфуд" %}">
+                <i class="fas fa-file-pdf"></i>
+            </a>
+        {% endif %}
+        <span class="order-status {{ order.status }}">{{ order.get_status_display }}</span>
+        <span class="order-date">{% blocktrans with date=order.created_at|date:'d.m.Y H:i' %}Дата: {{ date }}{% endblocktrans %}</span>
+        {% if order.branch %}
+            <span class="branch-info">{% blocktrans with branch=order.branch.name %}Филиал: {{ branch }}{% endblocktrans %}</span>
+        {% endif %}
+    </div>
+{% endblock %}
+{% block lead %}
+<p class="legal-lead">{% trans "Детали заказа Solo Pizza - просмотрите информацию о вашем заказе, статус доставки и состав заказа." %}</p>
 {% endblock %}
 
-{% block body_class %}s-order-detail{% endblock %}
+{% block content %}
+<div class="legal-blocks order-detail-layout">
+    <div class="legal-block order-items-panel">
+        <h2 class="legal-block__title section-title">{% trans "Состав заказа" %}</h2>
 
-{% block main %}
-    <main class="order-detail-page">
-        {% if breadcrumbs %}
-            <div class="breadcrumbs">
-                {% for crumb in breadcrumbs %}
-                    {% if crumb.url != '#' %}
-                        <a href="{{ crumb.url }}" class="breadcrumb-link">{{ crumb.title }}</a>
-                    {% else %}
-                        <span class="breadcrumb-current">{{ crumb.title }}</span>
-                    {% endif %}
-                    {% if not forloop.last %}
-                        <span class="breadcrumb-separator">›</span>
-                    {% endif %}
-                {% endfor %}
-            </div>
-        {% endif %}
+        <div class="order-items">
+            {% for item in items %}
+                <div class="order-item">
+                    <div class="item-view-mode">
+                        <div class="item-header">
+                            <h3 class="item-name">
+                                {{ item.product.name }}
+                                {% if item.product.is_weekly_special %}
+                                    <span class="discount-badge">{% trans "Пицца недели" %}</span>
+                                {% endif %}
+                                {% if is_editable and request.user.is_staff %}
+                                    <form method="post"
+                                          action="{% url 'app_order:delete_order_item' order.id item.id %}"
+                                          class="delete-item-form"
+                                          onsubmit="return confirm('{% trans "Удалить товар из заказа?" %}');">
+                                        {% csrf_token %}
+                                        <button type="submit" class="delete-item-btn"
+                                                title="{% trans "Удалить товар" %}">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                    </form>
+                                {% endif %}
+                            </h3>
+                            <div class="item-image">
+                                {% if item.product.image %}
+                                    <img src="{{ item.product.image.url }}"
+                                         alt="{{ item.product.name }}"/>
+                                {% else %}
+                                    <img src="{% static 'img/test.jpg' %}"
+                                         alt="{{ item.product.name }}"/>
+                                {% endif %}
+                            </div>
+                        </div>
 
-        <div class="order-detail-container">
-
-            <div class="order-header">
-                <h1 class="page_title">
-                    {% blocktrans with order_number=order.print_number %}Заказ #{{ order_number }}{% endblocktrans %}
-                    {% if request.user.is_staff or request.user.is_superuser %}
-                        <a href="{% url 'app_order:print_non_fastfood_check' order.id %}" 
-                           target="_blank"
-                           class="pdf-button" 
-                           title="{% trans "Скачать чек" %}">
-                            <i class="fas fa-file-pdf"></i>
-                        </a>
-                        <a href="{% url 'app_order:print_fastfood_check' order.id %}" 
-                           target="_blank"
-                           class="pdf-button" 
-                           title="{% trans "Скачать чек фастфуд" %}">
-                            <i class="fas fa-file-pdf"></i>
-                        </a>
-                    {% endif %}
-                </h1>
-                <div class="order-status {{ order.status }}">{{ order.get_status_display }}</div>
-                <p class="order-date">{% blocktrans with date=order.created_at|date:'d.m.Y H:i' %}Дата: {{ date }}{% endblocktrans %}</p>
-                {% if order.branch %}
-                <p class="branch-info">{% blocktrans with branch=order.branch.name %}Филиал: {{ branch }}{% endblocktrans %}</p>
-                {% endif %}
-                <div class="divider"></div>
-            </div>
-
-            <div class="order-content">
-                <div class="order-items-panel">
-                    <h2 class="section-title">{% trans "Состав заказа" %}</h2>
-
-                    <div class="order-items">
-                        {% for item in items %}
-                            <div class="order-item">
-                                <div class="item-view-mode">
-                                    <div class="item-header">
-                                        <h3 class="item-name">
-                                            {{ item.product.name }}
-                                            {% if item.product.is_weekly_special %}
-                                                <span class="discount-badge">{% trans "Пицца недели" %}</span>
-                                            {% endif %}
-                                            {% if is_editable and request.user.is_staff %}
-                                                <form method="post"
-                                                      action="{% url 'app_order:delete_order_item' order.id item.id %}"
-                                                      class="delete-item-form"
-                                                      onsubmit="return confirm('{% trans "Удалить товар из заказа?" %}');">
-                                                    {% csrf_token %}
-                                                    <button type="submit" class="delete-item-btn"
-                                                            title="{% trans "Удалить товар" %}">
-                                                        <i class="fas fa-trash"></i>
-                                                    </button>
-                                                </form>
-                                            {% endif %}
-                                        </h3>
-                                        <div class="item-image">
-                                            {% if item.product.image %}
-                                                <img src="{{ item.product.image.url }}"
-                                                     alt="{{ item.product.name }}"/>
-                                            {% else %}
-                                                <img src="{% static 'img/test.jpg' %}"
-                                                     alt="{{ item.product.name }}"/>
-                                            {% endif %}
-                                        </div>
-                                    </div>
-
-                                    <div class="item-details">
-                                        <div class="item-options">
-                                            <div class="item-option">
-                                                <span class="option-label">{% trans "Размер:" %}</span>
-                                                <span class="option-value">
-                                                    {% if item.variant.size %}
-                                                        {{ item.variant.size.name }}
-                                                    {% else %}
-                                                        {{ item.variant.value }}
-                                                        {{ item.variant.get_unit_display }}
-                                                    {% endif %} ({{ item.variant.price }} руб.)
-                                                </span>
-                                            </div>
-
-                                            {% if item.board1 or item.board2 %}
-                                                <div class="item-option">
-                                                    <span class="option-label">{% trans "Борты:" %}</span>
-                                                    <ul class="addons-list">
-
-                                                        {% if item.board1 %}
-                                                            <li><span class="option-value">
-                                                            {% blocktrans with board=item.board1.board.name price=item.board1.price %}Борт 1: {{ board }} (+{{ price }} руб.){% endblocktrans %}
-                                                            </span></li>
-                                                        {% endif %}
-
-
-                                                        {% if item.board2 %}
-                                                            <li><span class="option-value">
-                                                            {% blocktrans with board=item.board2.board.name price=item.board2.price %}Борт 2: {{ board }} (+{{ price }} руб.){% endblocktrans %}
-                                                            </span></li>
-                                                        {% endif %}
-
-                                                    </ul>
-
-
-                                                </div>
-                                            {% endif %}
-
-                                            {% if item.sauce %}
-                                                <div class="item-option">
-                                                    <span class="option-label">{% trans "Соус:" %}</span>
-                                                    <span class="option-value">{{ item.sauce.name }}</span>
-                                                </div>
-                                            {% endif %}
-
-                                            {% if item.drink %}
-                                                <div class="item-option">
-                                                    <span class="option-label">{% trans "Напиток:" %}</span>
-                                                    <span class="option-value">{{ item.drink }}</span>
-                                                </div>
-                                            {% endif %}
-
-                                            {% if item.addons.exists %}
-                                                <div class="item-option">
-                                                    <span class="option-label">{% trans "Добавки:" %}</span>
-                                                    <ul class="addons-list">
-                                                        {% for addon in item.addons.all %}
-                                                            <li>{{ addon.addon.name }} (+{{ addon.price }} руб.)</li>
-                                                        {% endfor %}
-                                                    </ul>
-                                                </div>
-                                            {% endif %}
-                                        </div>
-
-                                        <div class="item-quantity-price">
-                                            <span class="quantity">×{{ item.quantity }}</span>
-                                            <span class="item-total">
-                                                {% with item_total=item.calculate_item_total %}
-                                                    {% if item_total.original_total > item_total.final_total %}
-                                                        <span class="original-price">{{ item_total.original_total|floatformat:2 }} руб.</span>
-                                                    {% endif %}
-                                                    <span class="discounted-price">{{ item_total.final_total|floatformat:2 }} руб.</span>
-                                                {% endwith %}
-                                            </span>
-                                        </div>
-                                    </div>
+                        <div class="item-details">
+                            <div class="item-options">
+                                <div class="item-option">
+                                    <span class="option-label">{% trans "Размер:" %}</span>
+                                    <span class="option-value">
+                                        {% if item.variant.size %}
+                                            {{ item.variant.size.name }}
+                                        {% else %}
+                                            {{ item.variant.value }}
+                                            {{ item.variant.get_unit_display }}
+                                        {% endif %} ({{ item.variant.price }} руб.)
+                                    </span>
                                 </div>
+
+                                {% if item.board1 or item.board2 %}
+                                    <div class="item-option">
+                                        <span class="option-label">{% trans "Борты:" %}</span>
+                                        <ul class="addons-list">
+                                            {% if item.board1 %}
+                                                <li><span class="option-value">
+                                                    {% blocktrans with board=item.board1.board.name price=item.board1.price %}Борт 1: {{ board }} (+{{ price }} руб.){% endblocktrans %}
+                                                </span></li>
+                                            {% endif %}
+                                            {% if item.board2 %}
+                                                <li><span class="option-value">
+                                                    {% blocktrans with board=item.board2.board.name price=item.board2.price %}Борт 2: {{ board }} (+{{ price }} руб.){% endblocktrans %}
+                                                </span></li>
+                                            {% endif %}
+                                        </ul>
+                                    </div>
+                                {% endif %}
+
+                                {% if item.sauce %}
+                                    <div class="item-option">
+                                        <span class="option-label">{% trans "Соус:" %}</span>
+                                        <span class="option-value">{{ item.sauce.name }}</span>
+                                    </div>
+                                {% endif %}
+
+                                {% if item.drink %}
+                                    <div class="item-option">
+                                        <span class="option-label">{% trans "Напиток:" %}</span>
+                                        <span class="option-value">{{ item.drink }}</span>
+                                    </div>
+                                {% endif %}
+
+                                {% if item.addons.exists %}
+                                    <div class="item-option">
+                                        <span class="option-label">{% trans "Добавки:" %}</span>
+                                        <ul class="addons-list">
+                                            {% for addon in item.addons.all %}
+                                                <li>{{ addon.addon.name }} (+{{ addon.price }} руб.)</li>
+                                            {% endfor %}
+                                        </ul>
+                                    </div>
+                                {% endif %}
+                            </div>
+
+                            <div class="item-quantity-price">
+                                <span class="quantity">×{{ item.quantity }}</span>
+                                <span class="item-total">
+                                    {% with item_total=item.calculate_item_total %}
+                                        {% if item_total.original_total > item_total.final_total %}
+                                            <span class="original-price">{{ item_total.original_total|floatformat:2 }} руб.</span>
+                                        {% endif %}
+                                        <span class="discounted-price">{{ item_total.final_total|floatformat:2 }} руб.</span>
+                                    {% endwith %}
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <div class="legal-block order-summary">
+        <div class="section-header">
+            <h2 class="legal-block__title section-title">
+                <span>{% trans "Детали заказа" %}</span>
+                {% if is_editable and request.user.is_staff %}
+                    <button class="edit-toggle-btn" id="editOrderBtn" aria-label="{% trans "Редактировать заказ" %}">
+                        <i class="fas fa-pencil-alt"></i>
+                    </button>
+                {% endif %}
+            </h2>
+        </div>
+
+        <div class="edit-mode" id="editOrderForm" style="display: none;">
+            <form method="POST" action="{% url 'app_order:update_order' order.id %}"
+                  class="order-edit-form">
+                {% csrf_token %}
+
+                <div class="form-group">
+                    <label>{% trans "Способ получения:" %}</label>
+                    <div class="radio-group">
+                        {% for radio in form.delivery_type %}
+                            <div class="radio-item">
+                                {{ radio.tag }}
+                                <label for="{{ radio.id_for_label }}">{{ radio.choice_label }}</label>
                             </div>
                         {% endfor %}
                     </div>
                 </div>
 
-                <div class="order-summary">
-                    <div class="summary-card">
-                        <div class="section-header">
-                            <h2 class="section-title">
-                                <span>{% trans "Детали заказа" %}</span>
-                                {% if is_editable and request.user.is_staff %}
-                                    <button class="edit-toggle-btn" id="editOrderBtn" aria-label="{% trans "Редактировать заказ" %}">
-                                        <i class="fas fa-pencil-alt"></i>
-                                    </button>
-                                {% endif %}
-                            </h2>
+                <div class="form-group" id="address-field"
+                     {% if form.delivery_type.value == 'delivery' %}style="display: block"{% else %}style="display: none"{% endif %}>
+                    <label for="{{ form.address.id_for_label }}">{% trans "Адрес доставки:" %}</label>
+                    {{ form.address }}
+                </div>
 
-                        </div>
-
-                        <div class="edit-mode" id="editOrderForm" style="display: none;">
-                            <form method="POST" action="{% url 'app_order:update_order' order.id %}"
-                                  class="order-edit-form">
-                                {% csrf_token %}
-
-                                <div class="form-group">
-                                    <label>{% trans "Способ получения:" %}</label>
-                                    <div class="radio-group">
-                                        {% for radio in form.delivery_type %}
-                                            <div class="radio-item">
-                                                {{ radio.tag }}
-                                                <label for="{{ radio.id_for_label }}">{{ radio.choice_label }}</label>
-                                            </div>
-                                        {% endfor %}
-                                    </div>
-                                </div>
-
-                                <div class="form-group" id="address-field" 
-                                     {% if form.delivery_type.value == 'delivery' %}style="display: block"{% else %}style="display: none"{% endif %}">
-                                    <label for="{{ form.address.id_for_label }}">{% trans "Адрес доставки:" %}</label>
-                                    {{ form.address }}
-                                </div>
-
-                                <div class="form-group">
-                                    <label>{% trans "Способ оплаты:" %}</label>
-                                    <div class="radio-group">
-                                        {% for radio in form.payment_method %}
-                                            <div class="radio-item">
-                                                {{ radio.tag }}
-                                                <label for="{{ radio.id_for_label }}">{{ radio.choice_label }}</label>
-                                            </div>
-                                        {% endfor %}
-                                    </div>
-                                </div>
-
-                                <!-- Split Payment Fields -->
-                                <div id="split-payment-fields" style="display: none;">
-                                    <div class="form-group">
-                                        <label for="{{ form.cash_amount.id_for_label }}">{% trans "Наличные:" %}</label>
-                                        {{ form.cash_amount }}
-                                    </div>
-                                    <div class="form-group">
-                                        <label for="{{ form.card_amount.id_for_label }}">{% trans "Карта:" %}</label>
-                                        {{ form.card_amount }}
-                                    </div>
-                                    <div class="form-group">
-                                        <label for="{{ form.noname_amount.id_for_label }}">{% trans "Безналичные:" %}</label>
-                                        {{ form.noname_amount }}
-                                    </div>
-                                    <div class="form-group">
-                                        <small class="text-muted">{% blocktrans with total=order.total_price|floatformat:2 %}Общая сумма раздельной оплаты должна совпадать с итоговой суммой заказа ({{ total }} руб.){% endblocktrans %}</small>
-                                    </div>
-                                </div>
-
-                                <div class="form-group checkbox-group">
-                                    {{ form.payment_status }}
-                                    <label for="{{ form.payment_status.id_for_label }}">{% trans "Заказ оплачен" %}</label>
-                                </div>
-
-                                <div class="form-group">
-                                    <label>{% trans "Имя заказчика:" %}</label>
-                                    {{ form.customer_name }}
-                                </div>
-
-                                <div class="form-group">
-                                    <label>{% trans "Телефон:" %}</label>
-                                    {{ form.phone_number }}
-                                </div>
-
-                                <div class="form-group">
-                                    <label>{% trans "Готов к:" %}</label>
-                                    {{ form.ready_by }}
-                                </div>
-                                
-                                <div class="form-group">
-                                    <label>{% trans "Доставка к:" %}</label>
-                                    {{ form.delivery_by }}
-                                </div>
-                                
-                                <div class="form-group">
-                                    <label>{% trans "Комментарий:" %}</label>
-                                    {{ form.comment }}
-                                </div>
-                                
-                                <div class="form-group checkbox-group">
-                                    {{ form.is_partner }}
-                                    <label for="{{ form.is_partner.id_for_label }}">{% trans "Партнёр" %}</label>
-                                </div>
-                                
-                                <div class="form-group">
-                                    <label>{% trans "Процент скидки:" %}</label>
-                                    {{ form.partner_discount_percent }}
-                                </div>
-
-                                <div class="form-actions">
-                                    <button type="button" class="cancel-button" id="cancelEditBtn">{% trans "Отмена" %}</button>
-                                    <button type="submit" class="save-button">{% trans "Сохранить изменения" %}</button>
-                                </div>
-                            </form>
-                        </div>
-
-                        <div class="view-mode" id="viewOrderDetails">
-                            <div class="summary-row">
-                                <span class="summary-label">{% trans "Способ получения:" %}</span>
-                                <span class="summary-value">{{ order.get_delivery_type_display }}</span>
+                <div class="form-group">
+                    <label>{% trans "Способ оплаты:" %}</label>
+                    <div class="radio-group">
+                        {% for radio in form.payment_method %}
+                            <div class="radio-item">
+                                {{ radio.tag }}
+                                <label for="{{ radio.id_for_label }}">{{ radio.choice_label }}</label>
                             </div>
-
-                            {% if order.delivery_type == 'delivery' %}
-                                <div class="summary-row">
-                                    <span class="summary-label">{% trans "Адрес доставки:" %}</span>
-                                    <span class="summary-value">{{ order.address }}</span>
-                                </div>
-                            {% endif %}
-
-                            <div class="summary-row">
-                                <span class="summary-label">{% trans "Способ оплаты:" %}</span>
-                                <span class="summary-value">{{ order.get_payment_method_display }}</span>
-                            </div>
-
-                            <!-- Display split payment details if payment method is split -->
-                            {% if order.payment_method == 'split' %}
-                                <div class="summary-row">
-                                    <span class="summary-label">{% trans "Раздельная оплата:" %}</span>
-                                    <span class="summary-value">
-                                        {% trans "Наличные:" %} {{ order.cash_amount|floatformat:2 }} руб.<br>
-                                        {% trans "Карта:" %} {{ order.card_amount|floatformat:2 }} руб.<br>
-                                        {% trans "Безналичные:" %} {{ order.noname_amount|floatformat:2 }} руб.
-                                    </span>
-                                </div>
-                                <div class="summary-row">
-                                    <span class="summary-label">{% trans "Общая сумма:" %}</span>
-                                    <span class="summary-value">{{ order.get_split_payment_total|floatformat:2 }} руб.</span>
-                                </div>
-                            {% endif %}
-
-                            <div class="summary-row">
-                                <span class="summary-label">{% trans "Статус оплаты:" %}</span>
-                                <span class="summary-value">
-                                    {% if order.payment_status %}
-                                        <span class="payment-paid">{% trans "Оплачено" %}</span>
-                                    {% else %}
-                                        <span class="payment-unpaid">{% trans "Не оплачено" %}</span>
-                                    {% endif %}
-                                </span>
-                            </div>
-                            
-                            {% if order.ready_by %}
-                            <div class="summary-row">
-                                <span class="summary-label">{% trans "Готов к:" %}</span>
-                                <span class="summary-value">{{ order.ready_by|date:'d.m.Y H:i' }}</span>
-                            </div>
-                            {% endif %}
-                            
-                            {% if order.delivery_by %}
-                            <div class="summary-row">
-                                <span class="summary-label">{% trans "Доставка к:" %}</span>
-                                <span class="summary-value">{{ order.delivery_by|date:'d.m.Y H:i' }}</span>
-                            </div>
-                            {% endif %}
-
-                            <div class="summary-row">
-                                <span class="summary-label">{% trans "Имя заказчика:" %}</span>
-                                <span class="summary-value">{{ order.customer_name }}</span>
-                            </div>
-
-                            <div class="summary-row">
-                                <span class="summary-label">{% trans "Телефон:" %}</span>
-                                <span class="summary-value">{{ order.phone_number }}</span>
-                            </div>
-                            
-                            {% if order.is_partner %}
-                                <div class="summary-row">
-                                    <span class="summary-label">{% trans "Партнёр:" %}</span>
-                                    <span class="summary-value">{% trans "Да" %}</span>
-                                </div>
-                                <div class="summary-row">
-                                    <span class="summary-label">{% trans "Процент скидки:" %}</span>
-                                    <span class="summary-value">{{ order.partner_discount_percent }}%</span>
-                                </div>
-                            {% endif %}
-
-                            {% if order.comment %}
-                                <div class="summary-row">
-                                    <span class="summary-label">{% trans "Комментарий:" %}</span>
-                                    <span class="summary-value">{{ order.comment }}</span>
-                                </div>
-                            {% endif %}
-                        </div>
-
-                        <div class="summary-total">
-                            <div class="summary-row">
-                                <span class="summary-label">{% trans "Сумма заказа:" %}</span>
-                                <span class="summary-value">{{ order.subtotal|floatformat:2 }} руб.</span>
-                            </div>
-
-                            {% if order.discount_amount > 0 %}
-                                <div class="summary-row discount-row">
-                                    <span class="summary-label">{% trans "Скидка:" %}</span>
-                                    <span class="summary-value">-{{ order.discount_amount|floatformat:2 }} руб.</span>
-                                </div>
-                                
-                                {% if order.is_partner %}
-                                <div class="summary-row discount-details">
-                                    <span class="summary-label">{% trans "Тип скидки:" %}</span>
-                                    <span class="summary-value">{% blocktrans with percent=order.partner_discount_percent %}Партнерская ({{ percent }}%){% endblocktrans %}</span>
-                                </div>
-                                {% elif order.has_pickup_discount %}
-                                <div class="summary-row discount-details">
-                                    <span class="summary-label">{% trans "Тип скидки:" %}</span>
-                                    <span class="summary-value">{% trans "Самовывоз (10%)" %}</span>
-                                </div>
-                                {% endif %}
-                            {% endif %}
-                            
-                            {% if order.delivery_cost > 0 %}
-                                <div class="summary-row">
-                                    <span class="summary-label">{% trans "Стоимость доставки:" %}</span>
-                                    <span class="summary-value">{{ order.delivery_cost|floatformat:2 }} руб.</span>
-                                </div>
-                            {% elif order.delivery_type == 'delivery' %}
-                                <div class="summary-row">
-                                    <span class="summary-label">{% trans "Стоимость доставки:" %}</span>
-                                    <span class="summary-value">{% trans "Бесплатно" %}</span>
-                                </div>
-                            {% endif %}
-
-                            <div class="summary-row total-row">
-                                <span class="summary-label">{% trans "Итого к оплате:" %}</span>
-                                <span class="summary-value">{{ order.total_price|floatformat:2 }} руб.</span>
-                            </div>
-                        </div>
+                        {% endfor %}
                     </div>
                 </div>
-            </div>
+
+                <!-- Split Payment Fields -->
+                <div id="split-payment-fields" style="display: none;">
+                    <div class="form-group">
+                        <label for="{{ form.cash_amount.id_for_label }}">{% trans "Наличные:" %}</label>
+                        {{ form.cash_amount }}
+                    </div>
+                    <div class="form-group">
+                        <label for="{{ form.card_amount.id_for_label }}">{% trans "Карта:" %}</label>
+                        {{ form.card_amount }}
+                    </div>
+                    <div class="form-group">
+                        <label for="{{ form.noname_amount.id_for_label }}">{% trans "Безналичные:" %}</label>
+                        {{ form.noname_amount }}
+                    </div>
+                    <div class="form-group">
+                        <small class="text-muted">{% blocktrans with total=order.total_price|floatformat:2 %}Общая сумма раздельной оплаты должна совпадать с итоговой суммой заказа ({{ total }} руб.){% endblocktrans %}</small>
+                    </div>
+                </div>
+
+                <div class="form-group checkbox-group">
+                    {{ form.payment_status }}
+                    <label for="{{ form.payment_status.id_for_label }}">{% trans "Заказ оплачен" %}</label>
+                </div>
+
+                <div class="form-group">
+                    <label>{% trans "Имя заказчика:" %}</label>
+                    {{ form.customer_name }}
+                </div>
+
+                <div class="form-group">
+                    <label>{% trans "Телефон:" %}</label>
+                    {{ form.phone_number }}
+                </div>
+
+                <div class="form-group">
+                    <label>{% trans "Готов к:" %}</label>
+                    {{ form.ready_by }}
+                </div>
+
+                <div class="form-group">
+                    <label>{% trans "Доставка к:" %}</label>
+                    {{ form.delivery_by }}
+                </div>
+
+                <div class="form-group">
+                    <label>{% trans "Комментарий:" %}</label>
+                    {{ form.comment }}
+                </div>
+
+                <div class="form-group checkbox-group">
+                    {{ form.is_partner }}
+                    <label for="{{ form.is_partner.id_for_label }}">{% trans "Партнёр" %}</label>
+                </div>
+
+                <div class="form-group">
+                    <label>{% trans "Процент скидки:" %}</label>
+                    {{ form.partner_discount_percent }}
+                </div>
+
+                <div class="form-actions">
+                    <button type="button" class="cancel-button" id="cancelEditBtn">{% trans "Отмена" %}</button>
+                    <button type="submit" class="save-button">{% trans "Сохранить изменения" %}</button>
+                </div>
+            </form>
         </div>
 
-        <script>
-            document.addEventListener('DOMContentLoaded', function () {
-                const editBtn = document.getElementById('editOrderBtn')
-                const cancelBtn = document.getElementById('cancelEditBtn')
-                const editForm = document.getElementById('editOrderForm')
-                const viewDetails = document.getElementById('viewOrderDetails')
-                const deliveryOptions = document.querySelectorAll('input[name="delivery_type"]')
-                const addressField = document.getElementById('address-field')
+        <div class="view-mode" id="viewOrderDetails">
+            <div class="summary-row">
+                <span class="summary-label">{% trans "Способ получения:" %}</span>
+                <span class="summary-value">{{ order.get_delivery_type_display }}</span>
+            </div>
 
-                function toggleAddressField() {
-                    const selectedDelivery = document.querySelector('input[name="delivery_type"]:checked')
-                    if (selectedDelivery && selectedDelivery.value === 'delivery') {
-                        addressField.style.display = 'block'
+            {% if order.delivery_type == 'delivery' %}
+                <div class="summary-row">
+                    <span class="summary-label">{% trans "Адрес доставки:" %}</span>
+                    <span class="summary-value">{{ order.address }}</span>
+                </div>
+            {% endif %}
+
+            <div class="summary-row">
+                <span class="summary-label">{% trans "Способ оплаты:" %}</span>
+                <span class="summary-value">{{ order.get_payment_method_display }}</span>
+            </div>
+
+            <!-- Display split payment details if payment method is split -->
+            {% if order.payment_method == 'split' %}
+                <div class="summary-row">
+                    <span class="summary-label">{% trans "Раздельная оплата:" %}</span>
+                    <span class="summary-value">
+                        {% trans "Наличные:" %} {{ order.cash_amount|floatformat:2 }} руб.<br>
+                        {% trans "Карта:" %} {{ order.card_amount|floatformat:2 }} руб.<br>
+                        {% trans "Безналичные:" %} {{ order.noname_amount|floatformat:2 }} руб.
+                    </span>
+                </div>
+                <div class="summary-row">
+                    <span class="summary-label">{% trans "Общая сумма:" %}</span>
+                    <span class="summary-value">{{ order.get_split_payment_total|floatformat:2 }} руб.</span>
+                </div>
+            {% endif %}
+
+            <div class="summary-row">
+                <span class="summary-label">{% trans "Статус оплаты:" %}</span>
+                <span class="summary-value">
+                    {% if order.payment_status %}
+                        <span class="payment-paid">{% trans "Оплачено" %}</span>
+                    {% else %}
+                        <span class="payment-unpaid">{% trans "Не оплачено" %}</span>
+                    {% endif %}
+                </span>
+            </div>
+
+            {% if order.ready_by %}
+                <div class="summary-row">
+                    <span class="summary-label">{% trans "Готов к:" %}</span>
+                    <span class="summary-value">{{ order.ready_by|date:'d.m.Y H:i' }}</span>
+                </div>
+            {% endif %}
+
+            {% if order.delivery_by %}
+                <div class="summary-row">
+                    <span class="summary-label">{% trans "Доставка к:" %}</span>
+                    <span class="summary-value">{{ order.delivery_by|date:'d.m.Y H:i' }}</span>
+                </div>
+            {% endif %}
+
+            <div class="summary-row">
+                <span class="summary-label">{% trans "Имя заказчика:" %}</span>
+                <span class="summary-value">{{ order.customer_name }}</span>
+            </div>
+
+            <div class="summary-row">
+                <span class="summary-label">{% trans "Телефон:" %}</span>
+                <span class="summary-value">{{ order.phone_number }}</span>
+            </div>
+
+            {% if order.is_partner %}
+                <div class="summary-row">
+                    <span class="summary-label">{% trans "Партнёр:" %}</span>
+                    <span class="summary-value">{% trans "Да" %}</span>
+                </div>
+                <div class="summary-row">
+                    <span class="summary-label">{% trans "Процент скидки:" %}</span>
+                    <span class="summary-value">{{ order.partner_discount_percent }}%</span>
+                </div>
+            {% endif %}
+
+            {% if order.comment %}
+                <div class="summary-row">
+                    <span class="summary-label">{% trans "Комментарий:" %}</span>
+                    <span class="summary-value">{{ order.comment }}</span>
+                </div>
+            {% endif %}
+        </div>
+
+        <div class="summary-total">
+            <div class="summary-row">
+                <span class="summary-label">{% trans "Сумма заказа:" %}</span>
+                <span class="summary-value">{{ order.subtotal|floatformat:2 }} руб.</span>
+            </div>
+
+            {% if order.discount_amount > 0 %}
+                <div class="summary-row discount-row">
+                    <span class="summary-label">{% trans "Скидка:" %}</span>
+                    <span class="summary-value">-{{ order.discount_amount|floatformat:2 }} руб.</span>
+                </div>
+
+                {% if order.is_partner %}
+                    <div class="summary-row discount-details">
+                        <span class="summary-label">{% trans "Тип скидки:" %}</span>
+                        <span class="summary-value">{% blocktrans with percent=order.partner_discount_percent %}Партнерская ({{ percent }}%){% endblocktrans %}</span>
+                    </div>
+                {% elif order.has_pickup_discount %}
+                    <div class="summary-row discount-details">
+                        <span class="summary-label">{% trans "Тип скидки:" %}</span>
+                        <span class="summary-value">{% trans "Самовывоз (10%)" %}</span>
+                    </div>
+                {% endif %}
+            {% endif %}
+
+            {% if order.delivery_cost > 0 %}
+                <div class="summary-row">
+                    <span class="summary-label">{% trans "Стоимость доставки:" %}</span>
+                    <span class="summary-value">{{ order.delivery_cost|floatformat:2 }} руб.</span>
+                </div>
+            {% elif order.delivery_type == 'delivery' %}
+                <div class="summary-row">
+                    <span class="summary-label">{% trans "Стоимость доставки:" %}</span>
+                    <span class="summary-value">{% trans "Бесплатно" %}</span>
+                </div>
+            {% endif %}
+
+            <div class="summary-row total-row">
+                <span class="summary-label">{% trans "Итого к оплате:" %}</span>
+                <span class="summary-value">{{ order.total_price|floatformat:2 }} руб.</span>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block footer_note %}{% trans "Детали заказа Solo Pizza - просмотрите информацию о вашем заказе, статус доставки и состав заказа." %}{% endblock %}
+{% block footer_actions %}
+<a href="{% url 'app_order:order_list' %}" class="legal-footer__cta legal-footer__cta--secondary">{% trans "Мои заказы" %}</a>
+<a href="{% url 'app_catalog:catalog' %}" class="legal-footer__cta">{% trans "В каталог" %}</a>
+{% endblock %}
+
+{% block scripts %}
+    {{ block.super }}
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const editBtn = document.getElementById('editOrderBtn')
+            const cancelBtn = document.getElementById('cancelEditBtn')
+            const editForm = document.getElementById('editOrderForm')
+            const viewDetails = document.getElementById('viewOrderDetails')
+            const deliveryOptions = document.querySelectorAll('input[name="delivery_type"]')
+            const addressField = document.getElementById('address-field')
+
+            function toggleAddressField() {
+                if (!addressField) {
+                    return
+                }
+                const selectedDelivery = document.querySelector('input[name="delivery_type"]:checked')
+                if (selectedDelivery && selectedDelivery.value === 'delivery') {
+                    addressField.style.display = 'block'
+                } else {
+                    addressField.style.display = 'none'
+                }
+            }
+
+            function togglePartnerDiscountField() {
+                const isPartnerCheckbox = document.querySelector('input[name="is_partner"]')
+                const partnerDiscountEl = document.querySelector('.partner-discount')
+                const partnerDiscountField = partnerDiscountEl ? partnerDiscountEl.closest('.form-group') : null
+
+                if (isPartnerCheckbox && partnerDiscountField) {
+                    if (isPartnerCheckbox.checked) {
+                        partnerDiscountField.style.display = 'block'
                     } else {
-                        addressField.style.display = 'none'
+                        partnerDiscountField.style.display = 'none'
                     }
                 }
-                
-                function togglePartnerDiscountField() {
-                    const isPartnerCheckbox = document.querySelector('input[name="is_partner"]')
-                    const partnerDiscountField = document.querySelector('.partner-discount').closest('.form-group')
+            }
 
-                    if (isPartnerCheckbox && partnerDiscountField) {
-                        if (isPartnerCheckbox.checked) {
-                            partnerDiscountField.style.display = 'block'
-                        } else {
-                            partnerDiscountField.style.display = 'none'
-                        }
-                    }
+            function toggleSplitPaymentFields() {
+                const selectedPaymentMethod = document.querySelector('input[name="payment_method"]:checked');
+                const splitPaymentFields = document.getElementById('split-payment-fields');
+
+                if (selectedPaymentMethod && selectedPaymentMethod.value === 'split') {
+                    splitPaymentFields.style.display = 'block';
+                } else {
+                    splitPaymentFields.style.display = 'none';
                 }
+            }
 
-                function toggleSplitPaymentFields() {
-                    const selectedPaymentMethod = document.querySelector('input[name="payment_method"]:checked');
-                    const splitPaymentFields = document.getElementById('split-payment-fields');
+            if (editBtn && editForm && viewDetails) {
+                toggleAddressField()
+                togglePartnerDiscountField()
+                toggleSplitPaymentFields()
 
-                    if (selectedPaymentMethod && selectedPaymentMethod.value === 'split') {
-                        splitPaymentFields.style.display = 'block';
-                    } else {
-                        splitPaymentFields.style.display = 'none';
-                    }
-                }
+                editBtn.addEventListener('click', function () {
+                    viewDetails.style.display = 'none'
+                    editForm.style.display = 'block'
+                    editBtn.style.display = 'none'
+                    toggleSplitPaymentFields(); // Show/hide split payment fields after form is displayed
+                })
 
-                if (editBtn && editForm && viewDetails) {
-                    toggleAddressField()
-                    togglePartnerDiscountField()
-                    toggleSplitPaymentFields()
-
-                    editBtn.addEventListener('click', function () {
-                        viewDetails.style.display = 'none'
-                        editForm.style.display = 'block'
-                        editBtn.style.display = 'none'
-                        toggleSplitPaymentFields(); // Show/hide split payment fields after form is displayed
+                if (cancelBtn) {
+                    cancelBtn.addEventListener('click', function () {
+                        editForm.style.display = 'none'
+                        viewDetails.style.display = 'block'
+                        editBtn.style.display = 'flex'
                     })
-
-                    if (cancelBtn) {
-                        cancelBtn.addEventListener('click', function () {
-                            editForm.style.display = 'none'
-                            viewDetails.style.display = 'block'
-                            editBtn.style.display = 'flex'
-                        })
-                    }
-
-                    if (deliveryOptions.length && addressField) {
-                        deliveryOptions.forEach((option) => {
-                            option.addEventListener('change', toggleAddressField)
-                        })
-                    }
-
-                    const isPartnerCheckbox = document.querySelector('input[name="is_partner"]')
-                    if (isPartnerCheckbox) {
-                        isPartnerCheckbox.addEventListener('change', togglePartnerDiscountField)
-                    }
-
-                    // Add event listeners for payment method radio buttons
-                    const paymentMethods = document.querySelectorAll('input[name="payment_method"]');
-                    if (paymentMethods.length) {
-                        paymentMethods.forEach((method) => {
-                            method.addEventListener('change', toggleSplitPaymentFields);
-                        });
-                    }
                 }
-            })
-        </script>
-    </main>
+
+                if (deliveryOptions.length && addressField) {
+                    deliveryOptions.forEach((option) => {
+                        option.addEventListener('change', toggleAddressField)
+                    })
+                }
+
+                const isPartnerCheckbox = document.querySelector('input[name="is_partner"]')
+                if (isPartnerCheckbox) {
+                    isPartnerCheckbox.addEventListener('change', togglePartnerDiscountField)
+                }
+
+                // Add event listeners for payment method radio buttons
+                const paymentMethods = document.querySelectorAll('input[name="payment_method"]');
+                if (paymentMethods.length) {
+                    paymentMethods.forEach((method) => {
+                        method.addEventListener('change', toggleSplitPaymentFields);
+                    });
+                }
+            }
+        })
+    </script>
 {% endblock %}

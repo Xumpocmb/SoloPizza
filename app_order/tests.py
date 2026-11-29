@@ -690,3 +690,103 @@ class DashboardDataTests(TestCase):
         self.assertEqual(purchases["matrix"][weekday_index][18], 1)
         self.assertEqual(purchases["max"], 1)
         self.assertEqual(purchases["weekdays"][weekday_index], ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"][weekday_index])
+
+
+class OrderUnifiedLayoutTests(TestCase):
+    """Публичные страницы заказа должны использовать общий DOM-каркас app_home."""
+
+    SKELETON = (
+        '<main class="legal-page">',
+        '<div class="legal-page__container">',
+        '<nav class="legal-breadcrumbs"',
+        '<header class="legal-header">',
+        '<p class="legal-header__eyebrow">',
+        '<h1 class="legal-header__title">',
+        '<p class="legal-lead">',
+        '<div class="legal-blocks',
+        '<footer class="legal-footer">',
+    )
+
+    def setUp(self):
+        self.branch = CafeBranch.objects.create(
+            name="Центральный", address="ул. Ленина, 1", check_digit=7
+        )
+        self.staff = User.objects.create_user(
+            username="staff", password="Sup3r-secret", is_staff=True
+        )
+        self.client.force_login(self.staff)
+        session = self.client.session
+        session["selected_branch_id"] = str(self.branch.id)
+        session.save()
+
+    def assert_unified_layout(self, url, template):
+        response = self.client.get(url)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertTemplateUsed(response, template)
+        self.assertTemplateUsed(response, "app_home/legal_base.html")
+        self.assertTemplateUsed(response, "app_home/includes/breadcrumbs.html")
+        self.assertContains(response, '<link rel="canonical"', 1)
+
+        html = response.content.decode()
+        positions = []
+        for marker in self.SKELETON:
+            self.assertIn(marker, html, f"отсутствует {marker}")
+            positions.append(html.index(marker))
+        self.assertEqual(positions, sorted(positions), "нарушен порядок DOM-каркаса")
+
+        return response
+
+    def test_checkout_layout(self):
+        category = Category.objects.create(name="Пицца", slug="pizza")
+        category.branch.add(self.branch)
+        product = Product.objects.create(
+            name="Пепперони", slug="pepperoni", category=category
+        )
+        variant = ProductVariant.objects.create(
+            product=product, price=Decimal("12.50")
+        )
+        session = self.client.session
+        session["cart"] = {
+            f"{product.id}-{variant.id}": {
+                "product_id": product.id,
+                "variant_id": variant.id,
+                "quantity": 1,
+                "board1_id": None,
+                "board2_id": None,
+                "sauce_id": None,
+                "addons_ids": [],
+                "drink": None,
+            }
+        }
+        session.save()
+
+        response = self.assert_unified_layout(
+            reverse("app_order:checkout"), "app_order/checkout.html"
+        )
+        self.assertContains(response, 'class="legal-blocks checkout-layout"')
+        self.assertContains(response, "Подтвердить заказ")
+
+    def test_order_list_layout(self):
+        response = self.assert_unified_layout(
+            reverse("app_order:order_list"), "app_order/order_list.html"
+        )
+        self.assertContains(response, 'class="legal-blocks order-list-layout"')
+        self.assertContains(response, "Поиск по ID, имени или телефону")
+
+    def test_order_detail_layout(self):
+        order = Order.objects.create(
+            branch=self.branch,
+            customer_name="Иван",
+            phone_number="+375291112233",
+            delivery_type="delivery",
+            payment_method="cash",
+        )
+
+        response = self.assert_unified_layout(
+            reverse("app_order:order_detail", args=[order.id]),
+            "app_order/order_detail.html",
+        )
+        self.assertContains(response, 'class="legal-blocks order-detail-layout"')
+        self.assertContains(response, "Состав заказа")
+        self.assertContains(response, "Итого к оплате:")

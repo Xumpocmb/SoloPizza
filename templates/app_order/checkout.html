@@ -1,4 +1,4 @@
-{% extends 'base.html' %}
+{% extends 'app_home/legal_base.html' %}
 {% load static i18n %}
 {% load order_availability %}
 
@@ -8,218 +8,225 @@
 {% block og_description %}{% trans "Оформление заказа в Solo Pizza - заполните контактные данные, выберите способ доставки и оплаты для завершения заказа." %}{% endblock %}
 {% block twitter_description %}{% trans "Оформление заказа в Solo Pizza - заполните контактные данные, выберите способ доставки и оплаты для завершения заказа." %}{% endblock %}
 
-{% block body_class %}s-checkout{% endblock %}
+{% block body_class %}s-legal s-checkout{% endblock %}
 
-{% block main %}
-    <main class="checkout-page">
-        <div class="checkout-container">
-            <h1 class="checkout-title">{% trans "Оформление заказа" %}</h1>
-            
-            {% are_orders_available as orders_available %}
-            {% if not orders_available %}
-                <div class="alert alert-warning">
-                    <p>{% trans "В настоящий момент оформление новых заказов недоступно. Приносим свои извинения за доставленные неудобства." %}</p>
-                    <a href="{% url 'app_cart:view_cart' %}" class="back-link">{% trans "Вернуться в корзину" %}</a>
+{% block eyebrow %}<p class="legal-header__eyebrow">{% trans "Оформление заказа" %}</p>{% endblock %}
+{% block page_title %}{% trans "Оформление заказа" %}{% endblock %}
+{% block lead %}
+<p class="legal-lead">{% trans "Оформление заказа в Solo Pizza - заполните контактные данные, выберите способ доставки и оплаты для завершения заказа." %}</p>
+{% endblock %}
+
+{% block content %}
+<div class="legal-blocks checkout-layout">
+    {% are_orders_available as orders_available %}
+    {% if not orders_available %}
+        <div class="legal-block checkout-alert">
+            <p>{% trans "В настоящий момент оформление новых заказов недоступно. Приносим свои извинения за доставленные неудобства." %}</p>
+            <a href="{% url 'app_cart:view_cart' %}" class="legal-footer__cta legal-footer__cta--secondary">{% trans "Вернуться в корзину" %}</a>
+        </div>
+    {% else %}
+        <form method="POST" class="legal-block checkout-form">
+            {% csrf_token %}
+
+            <div class="form-section">
+                <h2 class="legal-block__title section-title">{% trans "Контактные данные" %}</h2>
+
+                <div class="form-group">
+                    <label for="{{ form.customer_name.id_for_label }}">{{ form.customer_name.label }}</label>
+                    {{ form.customer_name }}
+                    {{ form.customer_name.errors }}
                 </div>
-            {% else %}
-            <div class="checkout-content">
-                <form method="POST" class="checkout-form">
-                    {% csrf_token %}
 
-                    <div class="form-section">
-                        <h2 class="section-title">{% trans "Контактные данные" %}</h2>
+                <div class="form-group">
+                    <label for="{{ form.phone_number.id_for_label }}">{{ form.phone_number.label }}</label>
+                    {{ form.phone_number }}
+                    {{ form.phone_number.errors }}
+                </div>
+            </div>
 
-                        <div class="form-group">
-                            <label for="{{ form.customer_name.id_for_label }}">{{ form.customer_name.label }}</label>
-                            {{ form.customer_name }}
-                            {{ form.customer_name.errors }}
-                        </div>
+            <div class="form-section">
+                <h2 class="legal-block__title section-title">{% trans "Способ получения" %}</h2>
 
-                        <div class="form-group">
-                            <label for="{{ form.phone_number.id_for_label }}">{{ form.phone_number.label }}</label>
-                            {{ form.phone_number }}
-                            {{ form.phone_number.errors }}
-                        </div>
-                    </div>
-
-                    <div class="form-section">
-                        <h2 class="section-title">{% trans "Способ получения" %}</h2>
-
-                        <div class="options-group">
-                            {% for choice in form.delivery_type %}
-                                <div class="option-item">
-                                    {{ choice.tag }}
-                                    <label for="{{ choice.id_for_label }}" class="option-label">
-                                        <span class="option-title">{{ choice.choice_label }}</span>
-                                        {% if choice.data.value == 'delivery' %}
-                                        <span class="option-description">{% trans "Доставим ваш заказ по указанному адресу" %}</span>
-
-                                        {% endif %}
-                                        {% if choice.data.value == 'pickup' %}
-                                            <span class="option-description">{% trans "Заберите заказ в нашем кафе" %}</span>
-                                        {% endif %}
-                                        {% if choice.data.value == 'cafe' %}
-                                            <span class="option-description">{% trans "У нас в кафе за столиком" %}</span>
-                                        {% endif %}
-                                    </label>
-                                </div>
-                            {% endfor %}
-                            {{ form.delivery_type.errors }}
-                        </div>
-
-                        <div class="form-group address-group" id="address-field">
-                            <label for="{{ form.address.id_for_label }}">{{ form.address.label }}</label>
-                            {{ form.address }}
-                            {{ form.address.errors }}
-                        </div>
-                    </div>
-
-                    <div class="form-section">
-                        <h2 class="section-title">{% trans "Способ оплаты" %}</h2>
-
-                        <div class="options-group">
-                            {% for choice in form.payment_method %}
-                                {% if choice.data.value == 'split' and not user.is_staff %}
-                                    {# Пропускаем вариант split для не-staff пользователей #}
-                                {% elif choice.data.value == 'noname' and not user.is_staff %}
-                                    {# Пропускаем вариант noname для не-staff пользователей #}
-                                {% else %}
-                                    <div class="option-item">
-                                        {{ choice.tag }}
-                                        <label for="{{ choice.id_for_label }}" class="option-label">
-                                            <span class="option-title">{{ choice.choice_label }}</span>
-                                            {% if choice.data.value == 'cash' %}
-                                                <span class="option-description">{% trans "Оплата наличными при получении" %}</span>
-                                            {% elif choice.data.value == 'card' %}
-                                                <span class="option-description">{% trans "Оплата картой при получении" %}</span>
-                                            {% elif choice.data.value == 'noname' and user.is_staff %}
-                                                <span class="option-description">{% trans "Безналичный расчет" %}</span>
-                                            {% elif choice.data.value == 'split' and user.is_staff %}
-                                                <span class="option-description">{% trans "Раздельная оплата" %}</span>
-                                            {% endif %}
-                                        </label>
-                                    </div>
+                <div class="options-group">
+                    {% for choice in form.delivery_type %}
+                        <div class="option-item">
+                            {{ choice.tag }}
+                            <label for="{{ choice.id_for_label }}" class="option-label">
+                                <span class="option-title">{{ choice.choice_label }}</span>
+                                {% if choice.data.value == 'delivery' %}
+                                    <span class="option-description">{% trans "Доставим ваш заказ по указанному адресу" %}</span>
                                 {% endif %}
-                            {% endfor %}
-                            {{ form.payment_method.errors }}
+                                {% if choice.data.value == 'pickup' %}
+                                    <span class="option-description">{% trans "Заберите заказ в нашем кафе" %}</span>
+                                {% endif %}
+                                {% if choice.data.value == 'cafe' %}
+                                    <span class="option-description">{% trans "У нас в кафе за столиком" %}</span>
+                                {% endif %}
+                            </label>
                         </div>
-                    </div>
-                    
-                    {% if user.is_superuser or user.is_staff %}
-                    <div class="form-section">
-                        <h2 class="section-title">{% trans "Скидки" %}</h2>
-                        <div class="form-group partner-discount-group">
-                            <div class="partner-checkbox-container">
-                                {{ form.is_partner }}
-                                <label for="{{ form.is_partner.id_for_label }}">{{ form.is_partner.label }}</label>
-                            </div>
-                            <div class="partner-discount-input" style="display: none;">
-                                <label for="{{ form.partner_discount_percent.id_for_label }}">{{ form.partner_discount_percent.label }}</label>
-                                {{ form.partner_discount_percent }}
-                                {{ form.partner_discount_percent.errors }}
-                            </div>
-                        </div>
-                    </div>
-                    {% endif %}
+                    {% endfor %}
+                    {{ form.delivery_type.errors }}
+                </div>
 
-                    <div class="form-section">
-                        <h2 class="section-title">{% trans "ПРЕДЗАКАЗ (поле можно оставить пустым)" %}</h2>
-                        <div class="form-group">
-                            <label for="{{ form.ready_by.id_for_label }}">{{ form.ready_by.label }}</label>
-                            {{ form.ready_by }}
-                            {{ form.ready_by.errors }}
-                        </div>
-                        
-                        <div class="form-group">
-                            <label for="{{ form.delivery_by.id_for_label }}">{{ form.delivery_by.label }}</label>
-                            {{ form.delivery_by }}
-                            {{ form.delivery_by.errors }}
-                        </div>
-                    </div>
-                    
-                    <div class="form-section">
-                        <h2 class="section-title">{% trans "Комментарий к заказу" %}</h2>
-                        <div class="form-group">{{ form.comment }}
-                            {{ form.comment.errors }}</div>
-                    </div>
+                <div class="form-group address-group" id="address-field">
+                    <label for="{{ form.address.id_for_label }}">{{ form.address.label }}</label>
+                    {{ form.address }}
+                    {{ form.address.errors }}
+                </div>
+            </div>
 
-                    <div class="form-section">
-                        <h2 class="section-title">{% trans "Согласие на обработку персональных данных" %}</h2>
-                        <div class="form-group">
-                            {{ form.consent }}
-                            {{ form.consent.errors }}
-                        </div>
-                    </div>
+            <div class="form-section">
+                <h2 class="legal-block__title section-title">{% trans "Способ оплаты" %}</h2>
 
-                    <div class="form-actions">
-                        <a href="{% url 'app_cart:view_cart' %}" class="back-link">{% trans "Вернуться в корзину" %}</a>
-                        <button type="submit" onclick="ym(105147095, 'reachGoal', 'order'); return true;" class="submit-order-btn">{% trans "Подтвердить заказ" %}</button>
-                    </div>
-
-                    <div class="order-warning-text" style="text-align: center; color: #881c1c; margin: 10px auto;">
-                        <p>{% trans "После оформления заказа с Вами свяжется оператор для подтверждения заказа." %}</p>
-                        <p>{% trans "Если заказ не будет подтвержден, он будет отменен." %}</p>
-                        <p>{% trans "В случае, если с Вами не связались в течение 15ти минут, пожалуйста, перезвоните нам по нашим номерам и сообщите Ваш номер заказа." %}</p>
-                    </div>
-                    
-                </form>
-
-                <div class="order-summary">
-                    <h2 class="section-title">{% trans "Ваш заказ" %}</h2>
-
-                    <div class="summary-items">
-                        {% for item_data in cart_items %}
-                            <div class="summary-item">
-                                <div class="item-info">
-                                    <span class="item-name">{{ item_data.product.name }}</span>
-                                    {% if item_data.variant.size %}
-                                        <span class="item-size">{{ item_data.variant.size.name }}</span>
+                <div class="options-group">
+                    {% for choice in form.payment_method %}
+                        {% if choice.data.value == 'split' and not user.is_staff %}
+                            {# Пропускаем вариант split для не-staff пользователей #}
+                        {% elif choice.data.value == 'noname' and not user.is_staff %}
+                            {# Пропускаем вариант noname для не-staff пользователей #}
+                        {% else %}
+                            <div class="option-item">
+                                {{ choice.tag }}
+                                <label for="{{ choice.id_for_label }}" class="option-label">
+                                    <span class="option-title">{{ choice.choice_label }}</span>
+                                    {% if choice.data.value == 'cash' %}
+                                        <span class="option-description">{% trans "Оплата наличными при получении" %}</span>
+                                    {% elif choice.data.value == 'card' %}
+                                        <span class="option-description">{% trans "Оплата картой при получении" %}</span>
+                                    {% elif choice.data.value == 'noname' and user.is_staff %}
+                                        <span class="option-description">{% trans "Безналичный расчет" %}</span>
+                                    {% elif choice.data.value == 'split' and user.is_staff %}
+                                        <span class="option-description">{% trans "Раздельная оплата" %}</span>
                                     {% endif %}
-                                    <span class="item-quantity">×{{ item_data.quantity }}</span>
-                                </div>
-                                <span class="item-price">
-                                    {{ item_data.total_price|floatformat:2 }} руб.
-                                </span>
-
-                                {% if item_data.board1 or item_data.board2 %}
-                                    <div class="item-options">
-                                        {% if item_data.board1 %}
-                                            <span class="item-option">{% blocktrans with board=item_data.board1.board.name %}Борт 1: {{ board }}{% endblocktrans %}</span>
-                                        {% endif %}
-                                        {% if item_data.board2 %}
-                                            <span class="item-option">{% blocktrans with board=item_data.board2.board.name %}Борт 2: {{ board }}{% endblocktrans %}</span>
-                                        {% endif %}
-                                    </div>
-                                {% endif %}
-
-                                {% if item_data.addons %}
-                                {% trans "Добавки:" %}
-                                    <div class="item-addons">
-                                        {% for addon in item_data.addons %}
-                                            <span class="item-option">{{ addon.addon.name }}</span>
-                                        {% endfor %}
-                                    </div>
-                                {% endif %}
+                                </label>
                             </div>
-                        {% endfor %}
-                    </div>
+                        {% endif %}
+                    {% endfor %}
+                    {{ form.payment_method.errors }}
+                </div>
+            </div>
 
-                    <div class="summary-totals">
-                 <div class="summary-row grand-total">
-                     <span class="total-label">{% trans "Итого к оплате:" %}</span>
-                     <span class="total-value">
-                         {{ cart_totals|floatformat:2 }} руб.
-                     </span>
-                 </div>
+            {% if user.is_superuser or user.is_staff %}
+                <div class="form-section">
+                    <h2 class="legal-block__title section-title">{% trans "Скидки" %}</h2>
+                    <div class="form-group partner-discount-group">
+                        <div class="partner-checkbox-container">
+                            {{ form.is_partner }}
+                            <label for="{{ form.is_partner.id_for_label }}">{{ form.is_partner.label }}</label>
+                        </div>
+                        <div class="partner-discount-input" style="display: none;">
+                            <label for="{{ form.partner_discount_percent.id_for_label }}">{{ form.partner_discount_percent.label }}</label>
+                            {{ form.partner_discount_percent }}
+                            {{ form.partner_discount_percent.errors }}
+                        </div>
                     </div>
                 </div>
             {% endif %}
-        </div>
-    </main>
+
+            <div class="form-section">
+                <h2 class="legal-block__title section-title">{% trans "ПРЕДЗАКАЗ (поле можно оставить пустым)" %}</h2>
+                <div class="form-group">
+                    <label for="{{ form.ready_by.id_for_label }}">{{ form.ready_by.label }}</label>
+                    {{ form.ready_by }}
+                    {{ form.ready_by.errors }}
+                </div>
+
+                <div class="form-group">
+                    <label for="{{ form.delivery_by.id_for_label }}">{{ form.delivery_by.label }}</label>
+                    {{ form.delivery_by }}
+                    {{ form.delivery_by.errors }}
+                </div>
+            </div>
+
+            <div class="form-section">
+                <h2 class="legal-block__title section-title">{% trans "Комментарий к заказу" %}</h2>
+                <div class="form-group">
+                    {{ form.comment }}
+                    {{ form.comment.errors }}
+                </div>
+            </div>
+
+            <div class="form-section">
+                <h2 class="legal-block__title section-title">{% trans "Согласие на обработку персональных данных" %}</h2>
+                <div class="form-group">
+                    {{ form.consent }}
+                    {{ form.consent.errors }}
+                </div>
+            </div>
+
+            <div class="form-actions">
+                <a href="{% url 'app_cart:view_cart' %}" class="back-link">{% trans "Вернуться в корзину" %}</a>
+                <button type="submit" onclick="ym(105147095, 'reachGoal', 'order'); return true;" class="submit-order-btn">{% trans "Подтвердить заказ" %}</button>
+            </div>
+
+            <div class="order-warning-text">
+                <p>{% trans "После оформления заказа с Вами свяжется оператор для подтверждения заказа." %}</p>
+                <p>{% trans "Если заказ не будет подтвержден, он будет отменен." %}</p>
+                <p>{% trans "В случае, если с Вами не связались в течение 15ти минут, пожалуйста, перезвоните нам по нашим номерам и сообщите Ваш номер заказа." %}</p>
+            </div>
+        </form>
+
+        <aside class="legal-block order-summary">
+            <h2 class="legal-block__title section-title">{% trans "Ваш заказ" %}</h2>
+
+            <div class="summary-items">
+                {% for item_data in cart_items %}
+                    <div class="summary-item">
+                        <div class="item-info">
+                            <span class="item-name">{{ item_data.product.name }}</span>
+                            {% if item_data.variant.size %}
+                                <span class="item-size">{{ item_data.variant.size.name }}</span>
+                            {% endif %}
+                            <span class="item-quantity">×{{ item_data.quantity }}</span>
+                        </div>
+                        <span class="item-price">
+                            {{ item_data.total_price|floatformat:2 }} руб.
+                        </span>
+
+                        {% if item_data.board1 or item_data.board2 %}
+                            <div class="item-options">
+                                {% if item_data.board1 %}
+                                    <span class="item-option">{% blocktrans with board=item_data.board1.board.name %}Борт 1: {{ board }}{% endblocktrans %}</span>
+                                {% endif %}
+                                {% if item_data.board2 %}
+                                    <span class="item-option">{% blocktrans with board=item_data.board2.board.name %}Борт 2: {{ board }}{% endblocktrans %}</span>
+                                {% endif %}
+                            </div>
+                        {% endif %}
+
+                        {% if item_data.addons %}
+                            {% trans "Добавки:" %}
+                            <div class="item-addons">
+                                {% for addon in item_data.addons %}
+                                    <span class="item-option">{{ addon.addon.name }}</span>
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+                    </div>
+                {% endfor %}
+            </div>
+
+            <div class="summary-totals">
+                <div class="summary-row grand-total">
+                    <span class="total-label">{% trans "Итого к оплате:" %}</span>
+                    <span class="total-value">
+                        {{ cart_totals|floatformat:2 }} руб.
+                    </span>
+                </div>
+            </div>
+        </aside>
+    {% endif %}
+</div>
 {% endblock %}
 
+{% block footer_note %}{% trans "После оформления заказа с Вами свяжется оператор для подтверждения заказа." %}{% endblock %}
+{% block footer_actions %}
+<a href="{% url 'app_cart:view_cart' %}" class="legal-footer__cta legal-footer__cta--secondary">{% trans "Вернуться в корзину" %}</a>
+<a href="{% url 'app_home:home' %}" class="legal-footer__cta">{% trans "Заказать пиццу" %}</a>
+{% endblock %}
 
 {% block scripts %}
+    {{ block.super }}
     <script>
         document.addEventListener('DOMContentLoaded', function () {
             // Показываем/скрываем поле адреса
@@ -227,6 +234,9 @@
             const addressField = document.getElementById('address-field');
 
             function toggleAddressField() {
+                if (!addressField) {
+                    return;
+                }
                 const selectedOption = document.querySelector('input[name="delivery_type"]:checked');
                 addressField.style.display = selectedOption && selectedOption.value === 'delivery' ? 'block' : 'none';
             }
@@ -236,7 +246,7 @@
             });
 
             toggleAddressField();
-            
+
             // Показываем/скрываем поле процента скидки партнера.
             // Блок рендерится только для сотрудников, поэтому у обычного
             // покупателя этих элементов нет — без проверки ниже падало бы

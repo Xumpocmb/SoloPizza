@@ -1,4 +1,4 @@
-{% extends 'base.html' %}
+{% extends 'app_home/legal_base.html' %}
 {% load static i18n %}
 
 {% block title %}Мои заказы - Solo Pizza{% endblock %}
@@ -7,114 +7,104 @@
 {% block og_description %}{% trans "История заказов Solo Pizza - просмотрите все ваши заказы, их статусы и детали." %}{% endblock %}
 {% block twitter_description %}{% trans "История заказов Solo Pizza - просмотрите все ваши заказы, их статусы и детали." %}{% endblock %}
 
-{% block body_class %}s-order-list{% endblock %}
+{% block body_class %}s-legal s-order-list{% endblock %}
 
-{% block main %}
-    <main class="order-list-page">
-        {% if breadcrumbs %}
-            <div class="breadcrumbs">
-                {% for crumb in breadcrumbs %}
-                    {% if crumb.url != '#' %}
-                        <a href="{{ crumb.url }}" class="breadcrumb-link">{{ crumb.title }}</a>
-                    {% else %}
-                        <span class="breadcrumb-current">{{ crumb.title }}</span>
-                    {% endif %}
-                    {% if not forloop.last %}
-                        <span class="breadcrumb-separator">›</span>
-                    {% endif %}
-                {% endfor %}
-            </div>
-        {% endif %}
-        <div class="order-list-container">
-            <h1 class="page-title">{% trans "Мои заказы" %}</h1>
-            
-            <!-- Debug information for guest token -->
-            <div class="debug-info" style="display: none;">
-                <strong>DEBUG INFO:</strong><br>
-                Current Guest Token: {% if current_guest_token %}{{ current_guest_token }}{% else %}None{% endif %}<br>
-                User Authenticated: {% if user.is_authenticated %}Yes{% else %}No{% endif %}<br>
-                Number of Orders Found: {{ page_obj.paginator.count }}
-            </div>
+{% block eyebrow %}<p class="legal-header__eyebrow">{% trans "Мои заказы" %}</p>{% endblock %}
+{% block page_title %}{% trans "Мои заказы" %}{% endblock %}
+{% block lead %}
+<p class="legal-lead">{% trans "История заказов Solo Pizza - просмотрите все ваши заказы, их статусы и детали." %}</p>
+{% endblock %}
 
-            <!-- Панель фильтров и поиска -->
-            <div class="order-controls">
-                <form method="get" class="search-form">
-                    <div class="search-group">
-                        <input type="text"
-                               name="search"
-                               placeholder="{% trans "Поиск по ID, имени или телефону" %}"
-                               value="{{ search_query }}"
-                               class="search-input">
-                        <button type="submit" class="search-button">
-                            <i class="fas fa-search"></i>
-                        </button>
-                    </div>
+{% block content %}
+<div class="legal-blocks order-list-layout">
+    <!-- Debug information for guest token -->
+    <div class="debug-info" style="display: none;">
+        <strong>DEBUG INFO:</strong><br>
+        Current Guest Token: {% if current_guest_token %}{{ current_guest_token }}{% else %}None{% endif %}<br>
+        User Authenticated: {% if user.is_authenticated %}Yes{% else %}No{% endif %}<br>
+        Number of Orders Found: {{ page_obj.paginator.count }}
+    </div>
 
-                    <div class="filter-group">
-                        <select name="status" class="status-filter">
-                            <option value="">{% trans "Все статусы" %}</option>
-                            {% for status in status_choices %}
-                                <option value="{{ status.0 }}"
-                                        {% if status_filter == status.0 %}selected{% endif %}>
-                                    {{ status.1 }}
-                                </option>
-                            {% endfor %}
-                        </select>
-                        <button type="submit" class="filter-button">{% trans "Применить" %}</button>
-                    </div>
-                </form>
+    <!-- Панель фильтров и поиска -->
+    <div class="legal-block order-controls">
+        <form method="get" class="search-form">
+            <div class="search-group">
+                <input type="text"
+                       name="search"
+                       placeholder="{% trans "Поиск по ID, имени или телефону" %}"
+                       value="{{ search_query }}"
+                       class="search-input">
+                <button type="submit" class="search-button">
+                    <i class="fas fa-search"></i>
+                </button>
             </div>
 
-            <!-- Таблица заказов -->
-            <div class="orders-table">
-                <div class="table-header">
-                    <div class="header-cell">ID</div>
-                    <div class="header-cell">{% trans "Имя" %}</div>
-                    <div class="header-cell">{% trans "Статус" %}</div>
-                    <div class="header-cell">{% trans "Оплата" %}</div>
-                    {% if request.user.is_staff %}
+            <div class="filter-group">
+                <select name="status" class="status-filter">
+                    <option value="">{% trans "Все статусы" %}</option>
+                    {% for status in status_choices %}
+                        <option value="{{ status.0 }}"
+                                {% if status_filter == status.0 %}selected{% endif %}>
+                            {{ status.1 }}
+                        </option>
+                    {% endfor %}
+                </select>
+                <button type="submit" class="filter-button">{% trans "Применить" %}</button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Таблица заказов -->
+    <div class="legal-block orders-block">
+        <div class="orders-table">
+            <div class="table-header">
+                <div class="header-cell">ID</div>
+                <div class="header-cell">{% trans "Имя" %}</div>
+                <div class="header-cell">{% trans "Статус" %}</div>
+                <div class="header-cell">{% trans "Оплата" %}</div>
+                {% if request.user.is_staff %}
                     <div class="header-cell">{% trans "Филиал" %}</div>
-                    {% endif %}
-                    <div class="header-cell">{% trans "Детали" %}</div>
-                    {% if request.user.is_staff or request.user.is_superuser %}
+                {% endif %}
+                <div class="header-cell">{% trans "Детали" %}</div>
+                {% if request.user.is_staff or request.user.is_superuser %}
                     <div class="header-cell">{% trans "Чек" %}</div>
                     <div class="header-cell">{% trans "Фастфуд" %}</div>
-                    {% endif %}
-                </div>
+                {% endif %}
+            </div>
 
-                {% for order in page_obj %}
-                    <div class="table-row status-{{ order.status }}">
-                        <div class="table-cell" data-label="ID">#{{ order.print_number }}</div>
-                        <div class="table-cell" data-label="{% trans "Имя" %}">{{ order.customer_name }}</div>
-                        <div class="table-cell" data-label="{% trans "Статус" %}">
-                            {% if request.user.is_staff %}
-                                <form method="post" action="{% url 'app_order:update_order_status' order.id %}">
-                                    {% csrf_token %}
-                                    <select name="status" class="status-select status-{{ order.status }}"
-                                            onchange="this.form.submit()" required>
-                                        {% for status in order.STATUS_CHOICES %}
-                                            <option value="{{ status.0 }}"
-                                                    {% if order.status == status.0 %}selected{% endif %}
-                                                    {% if status.0 == 'canceled' %}data-confirm="true"{% endif %}>
-                                                {{ status.1 }}
-                                            </option>
-                                        {% endfor %}
-                                    </select>
-                                </form>
-                            {% else %}
-                                <span class="status-badge {{ order.status }}">
-                                    {{ order.get_status_display }}
-                                </span>
-                            {% endif %}
-                        </div>
-                        <div class="table-cell" data-label="{% trans "Оплата" %}">
-                            {% if order.payment_status %}
-                                <span class="payment-paid">{% trans "Оплачено" %}</span>
-                            {% else %}
-                                <span class="payment-unpaid">{% trans "Не оплачено" %}</span>
-                            {% endif %}
-                        </div>
+            {% for order in page_obj %}
+                <div class="table-row status-{{ order.status }}">
+                    <div class="table-cell" data-label="ID">#{{ order.print_number }}</div>
+                    <div class="table-cell" data-label="{% trans "Имя" %}">{{ order.customer_name }}</div>
+                    <div class="table-cell" data-label="{% trans "Статус" %}">
                         {% if request.user.is_staff %}
+                            <form method="post" action="{% url 'app_order:update_order_status' order.id %}">
+                                {% csrf_token %}
+                                <select name="status" class="status-select status-{{ order.status }}"
+                                        onchange="this.form.submit()" required>
+                                    {% for status in order.STATUS_CHOICES %}
+                                        <option value="{{ status.0 }}"
+                                                {% if order.status == status.0 %}selected{% endif %}
+                                                {% if status.0 == 'canceled' %}data-confirm="true"{% endif %}>
+                                            {{ status.1 }}
+                                        </option>
+                                    {% endfor %}
+                                </select>
+                            </form>
+                        {% else %}
+                            <span class="status-badge {{ order.status }}">
+                                {{ order.get_status_display }}
+                            </span>
+                        {% endif %}
+                    </div>
+                    <div class="table-cell" data-label="{% trans "Оплата" %}">
+                        {% if order.payment_status %}
+                            <span class="payment-paid">{% trans "Оплачено" %}</span>
+                        {% else %}
+                            <span class="payment-unpaid">{% trans "Не оплачено" %}</span>
+                        {% endif %}
+                    </div>
+                    {% if request.user.is_staff %}
                         <div class="table-cell" data-label="{% trans "Филиал" %}">
                             <div class="branch-info">
                                 <span class="branch-name">{{ order.branch.name }}</span>
@@ -141,18 +131,18 @@
                                 </form>
                             </div>
                         </div>
-                        {% endif %}
-                        <div class="table-cell actions-cell" data-label="{% trans "Детали" %}">
-                            <a href="{% url 'app_order:order_detail' order.id %}"
-                               class="view-button"
-                               title="{% trans "Просмотреть" %}">
-                                <i class="fas fa-eye"></i>
-                            </a>
-                        </div>
-                        {% if request.user.is_staff or request.user.is_superuser %}
+                    {% endif %}
+                    <div class="table-cell actions-cell" data-label="{% trans "Детали" %}">
+                        <a href="{% url 'app_order:order_detail' order.id %}"
+                           class="view-button"
+                           title="{% trans "Просмотреть" %}">
+                            <i class="fas fa-eye"></i>
+                        </a>
+                    </div>
+                    {% if request.user.is_staff or request.user.is_superuser %}
                         <div class="table-cell" data-label="{% trans "Чек" %}">
                             <a href="{% url 'app_order:print_non_fastfood_check' order.id %}"
-                            target="_blank"
+                               target="_blank"
                                class="pdf-button"
                                title="{% trans "Скачать чек" %}">
                                 <i class="fas fa-file-pdf"></i>
@@ -160,67 +150,72 @@
                         </div>
                         <div class="table-cell" data-label="{% trans "Фастфуд/Соусы/Бургеры" %}">
                             <a href="{% url 'app_order:print_fastfood_check' order.id %}"
-                            target="_blank"
+                               target="_blank"
                                class="pdf-button"
                                title="{% trans "Скачать чек фастфуда, соусов и бургеров" %}">
                                 <i class="fas fa-file-pdf"></i>
                             </a>
                         </div>
-                        {% endif %}
-                    </div>
-                {% empty %}
-                    <div class="no-orders">
-                        <p>{% trans "Заказы не найдены" %}</p>
-                    </div>
-                {% endfor %}
-            </div>
-
-            <!-- Пагинация -->
-            {% if page_obj.paginator.num_pages > 1 %}
-                <div class="pagination">
-                    {% if page_obj.has_previous %}
-                        <a href="?page=1{% if search_query %}&search={{ search_query }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}"
-                           class="page-link first-page">
-                            <i class="fas fa-angle-double-left"></i>
-                        </a>
-                        <a href="?page=
-                                {{ page_obj.previous_page_number }}{% if search_query %}&search={{ search_query }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}"
-                           class="page-link">
-                            <i class="fas fa-angle-left"></i>
-                        </a>
-                    {% endif %}
-
-                    {% for num in page_obj.paginator.page_range %}
-                        {% if page_obj.number == num %}
-                            <span class="page-link current-page">{{ num }}</span>
-                        {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
-                            <a href="?page=
-                                    {{ num }}{% if search_query %}&search={{ search_query }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}"
-                               class="page-link">
-                                {{ num }}
-                            </a>
-                        {% endif %}
-                    {% endfor %}
-
-                    {% if page_obj.has_next %}
-                        <a href="?page=
-                                {{ page_obj.next_page_number }}{% if search_query %}&search={{ search_query }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}"
-                           class="page-link">
-                            <i class="fas fa-angle-right"></i>
-                        </a>
-                        <a href="?page=
-                                {{ page_obj.paginator.num_pages }}{% if search_query %}&search={{ search_query }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}"
-                           class="page-link last-page">
-                            <i class="fas fa-angle-double-right"></i>
-                        </a>
                     {% endif %}
                 </div>
-            {% endif %}
+            {% empty %}
+                <div class="no-orders">
+                    <p>{% trans "Заказы не найдены" %}</p>
+                </div>
+            {% endfor %}
         </div>
-    </main>
+    </div>
+
+    <!-- Пагинация -->
+    {% if page_obj.paginator.num_pages > 1 %}
+        <div class="legal-block pagination-block">
+            <div class="pagination">
+                {% if page_obj.has_previous %}
+                    <a href="?page=1{% if search_query %}&search={{ search_query }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}"
+                       class="page-link first-page">
+                        <i class="fas fa-angle-double-left"></i>
+                    </a>
+                    <a href="?page={{ page_obj.previous_page_number }}{% if search_query %}&search={{ search_query }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}"
+                       class="page-link">
+                        <i class="fas fa-angle-left"></i>
+                    </a>
+                {% endif %}
+
+                {% for num in page_obj.paginator.page_range %}
+                    {% if page_obj.number == num %}
+                        <span class="page-link current-page">{{ num }}</span>
+                    {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+                        <a href="?page={{ num }}{% if search_query %}&search={{ search_query }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}"
+                           class="page-link">
+                            {{ num }}
+                        </a>
+                    {% endif %}
+                {% endfor %}
+
+                {% if page_obj.has_next %}
+                    <a href="?page={{ page_obj.next_page_number }}{% if search_query %}&search={{ search_query }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}"
+                       class="page-link">
+                        <i class="fas fa-angle-right"></i>
+                    </a>
+                    <a href="?page={{ page_obj.paginator.num_pages }}{% if search_query %}&search={{ search_query }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}"
+                       class="page-link last-page">
+                        <i class="fas fa-angle-double-right"></i>
+                    </a>
+                {% endif %}
+            </div>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block footer_note %}{% trans "Узнайте подробнее о доставке и контактах нашей пиццерии." %}{% endblock %}
+{% block footer_actions %}
+<a href="{% url 'app_home:delivery' %}" class="legal-footer__cta legal-footer__cta--secondary">{% trans "Доставка" %}</a>
+<a href="{% url 'app_home:contacts' %}" class="legal-footer__cta">{% trans "Наши контакты" %}</a>
 {% endblock %}
 
 {% block scripts %}
+    {{ block.super }}
     <script src="{% static 'js/order_list.js' %}"></script>
     {% if request.user.is_staff or request.user.is_superuser %}
         {{ order_poll_config|json_script:"order-poll-config" }}

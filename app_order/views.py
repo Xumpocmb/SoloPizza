@@ -167,6 +167,11 @@ def checkout(request):
         "cart_items": cart_items,
         "cart_totals": cart_totals,
         "selected_branch": selected_branch,
+        "breadcrumbs": [
+            {"title": _("Главная"), "url": "/"},
+            {"title": _("Корзина"), "url": reverse("app_cart:view_cart")},
+            {"title": _("Оформление заказа"), "url": "#"},
+        ],
     }
 
     return render(request, "app_order/checkout.html", context)
