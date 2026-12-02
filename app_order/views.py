@@ -339,15 +339,6 @@ def order_list(request):
                     created_at__date=timezone.localdate(),
                 ).select_related("branch").order_by("-created_at")
 
-    search_query = request.GET.get("search", "")
-    status_filter = request.GET.get("status", "")
-
-    if search_query:
-        orders = orders.filter(Q(id__icontains=search_query) | Q(customer_name__icontains=search_query) | Q(phone_number__icontains=search_query))
-
-    if status_filter:
-        orders = orders.filter(status=status_filter)
-
     paginator = Paginator(orders, 15)
     page_number = request.GET.get("page")
     page_obj = paginator.get_page(page_number)
@@ -366,9 +357,6 @@ def order_list(request):
 
     context = {
         "page_obj": page_obj,
-        "status_choices": Order.STATUS_CHOICES,
-        "search_query": search_query,
-        "status_filter": status_filter,
         "breadcrumbs": breadcrumbs,
         "selected_branch": selected_branch,
         "branches": branches,

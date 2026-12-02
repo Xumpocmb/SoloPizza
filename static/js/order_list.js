@@ -6,14 +6,6 @@ document.addEventListener('DOMContentLoaded', function() {
             }
         });
     });
-
-    // Быстрое применение фильтра при изменении селекта
-    const statusFilter = document.querySelector('.status-filter');
-    if (statusFilter) {
-        statusFilter.addEventListener('change', function() {
-            this.closest('form').submit();
-        });
-    }
 });
 
 // Функция для переключения отображения селектора филиалов

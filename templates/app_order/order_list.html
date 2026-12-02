@@ -9,10 +9,14 @@
 
 {% block body_class %}s-legal s-order-list{% endblock %}
 
-{% block eyebrow %}<p class="legal-header__eyebrow">{% trans "Мои заказы" %}</p>{% endblock %}
-{% block page_title %}{% trans "Мои заказы" %}{% endblock %}
-{% block lead %}
-<p class="legal-lead">{% trans "История заказов Solo Pizza - просмотрите все ваши заказы, их статусы и детали." %}</p>
+{% block page_header %}
+    {% if not request.user.is_staff %}
+        <header class="legal-header">
+            <p class="legal-header__eyebrow">{% trans "Мои заказы" %}</p>
+            <h1 class="legal-header__title">{% trans "Мои заказы" %}</h1>
+        </header>
+        <p class="legal-lead">{% trans "История заказов Solo Pizza - просмотрите все ваши заказы, их статусы и детали." %}</p>
+    {% endif %}
 {% endblock %}
 
 {% block content %}
@@ -23,35 +27,6 @@
         Current Guest Token: {% if current_guest_token %}{{ current_guest_token }}{% else %}None{% endif %}<br>
         User Authenticated: {% if user.is_authenticated %}Yes{% else %}No{% endif %}<br>
         Number of Orders Found: {{ page_obj.paginator.count }}
-    </div>
-
-    <!-- Панель фильтров и поиска -->
-    <div class="legal-block order-controls">
-        <form method="get" class="search-form">
-            <div class="search-group">
-                <input type="text"
-                       name="search"
-                       placeholder="{% trans "Поиск по ID, имени или телефону" %}"
-                       value="{{ search_query }}"
-                       class="search-input">
-                <button type="submit" class="search-button">
-                    <i class="fas fa-search"></i>
-                </button>
-            </div>
-
-            <div class="filter-group">
-                <select name="status" class="status-filter">
-                    <option value="">{% trans "Все статусы" %}</option>
-                    {% for status in status_choices %}
-                        <option value="{{ status.0 }}"
-                                {% if status_filter == status.0 %}selected{% endif %}>
-                            {{ status.1 }}
-                        </option>
-                    {% endfor %}
-                </select>
-                <button type="submit" class="filter-button">{% trans "Применить" %}</button>
-            </div>
-        </form>
     </div>
 
     <!-- Список заказов: карточки вместо таблицы -->
@@ -186,11 +161,11 @@
         <div class="legal-block pagination-block">
             <div class="pagination">
                 {% if page_obj.has_previous %}
-                    <a href="?page=1{% if search_query %}&search={{ search_query }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}"
+                    <a href="?page=1"
                        class="page-link first-page">
                         <i class="fas fa-angle-double-left"></i>
                     </a>
-                    <a href="?page={{ page_obj.previous_page_number }}{% if search_query %}&search={{ search_query }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}"
+                    <a href="?page={{ page_obj.previous_page_number }}"
                        class="page-link">
                         <i class="fas fa-angle-left"></i>
                     </a>
@@ -200,7 +175,7 @@
                     {% if page_obj.number == num %}
                         <span class="page-link current-page">{{ num }}</span>
                     {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
-                        <a href="?page={{ num }}{% if search_query %}&search={{ search_query }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}"
+                        <a href="?page={{ num }}"
                            class="page-link">
                             {{ num }}
                         </a>
@@ -208,11 +183,11 @@
                 {% endfor %}
 
                 {% if page_obj.has_next %}
-                    <a href="?page={{ page_obj.next_page_number }}{% if search_query %}&search={{ search_query }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}"
+                    <a href="?page={{ page_obj.next_page_number }}"
                        class="page-link">
                         <i class="fas fa-angle-right"></i>
                     </a>
-                    <a href="?page={{ page_obj.paginator.num_pages }}{% if search_query %}&search={{ search_query }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}"
+                    <a href="?page={{ page_obj.paginator.num_pages }}"
                        class="page-link last-page">
                         <i class="fas fa-angle-double-right"></i>
                     </a>

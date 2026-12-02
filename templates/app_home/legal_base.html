@@ -31,6 +31,7 @@ footer_note и footer_actions, которые использует app_home.
             {% include 'app_home/includes/breadcrumbs.html' %}
         {% endblock %}
 
+        {% block page_header %}
         <header class="legal-header">
             {% block eyebrow %}{% endblock %}
             <h1 class="legal-header__title">{% block page_title %}{{ title }}{% endblock %}</h1>
@@ -38,6 +39,7 @@ footer_note и footer_actions, которые использует app_home.
         </header>
 
         {% block lead %}{% endblock %}
+        {% endblock %}
 
         {% block content %}{% endblock %}
 

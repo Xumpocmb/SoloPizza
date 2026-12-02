@@ -10622,42 +10622,6 @@ body.params-modal-active {
 /* ==== Список заказов: карточки вместо таблицы ====
    Новые классы не пересекаются со старыми .table-*, поэтому
    старые правила таблицы не влияют на карточки. */
-.s-legal.s-order-list .order-controls {
-    margin-bottom: 18px;
-}
-
-.s-legal.s-order-list .search-form {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(240px, 300px);
-    gap: 12px;
-    align-items: stretch;
-}
-
-.s-legal.s-order-list .search-group,
-.s-legal.s-order-list .filter-group {
-    min-width: 0;
-}
-
-.s-legal.s-order-list .search-input {
-    min-width: 0;
-    height: 44px;
-    border-color: var(--divider-color);
-    font-size: 1rem;
-}
-
-.s-legal.s-order-list .search-button,
-.s-legal.s-order-list .filter-button {
-    min-height: 44px;
-    padding: 0 16px;
-    border-radius: var(--legal-radius-sm);
-}
-
-.s-legal.s-order-list .status-filter {
-    height: 44px;
-    border-color: var(--divider-color);
-    font-size: 1rem;
-}
-
 .s-legal.s-order-list .orders-block {
     padding: clamp(12px, 1.6vw, 18px);
     overflow: visible;
@@ -10950,10 +10914,6 @@ body.params-modal-active {
 }
 
 @media (max-width: 900px) {
-    .s-legal.s-order-list .search-form {
-        grid-template-columns: 1fr;
-    }
-
     .s-legal.s-order-list .order-card {
         grid-template-columns: minmax(0, 1fr) auto;
         gap: 8px 12px;

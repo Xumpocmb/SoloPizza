@@ -719,7 +719,7 @@ class OrderUnifiedLayoutTests(TestCase):
         session["selected_branch_id"] = str(self.branch.id)
         session.save()
 
-    def assert_unified_layout(self, url, template):
+    def assert_unified_layout(self, url, template, skeleton=None):
         response = self.client.get(url)
 
         self.assertEqual(response.status_code, 200)
@@ -730,7 +730,7 @@ class OrderUnifiedLayoutTests(TestCase):
 
         html = response.content.decode()
         positions = []
-        for marker in self.SKELETON:
+        for marker in skeleton or self.SKELETON:
             self.assertIn(marker, html, f"отсутствует {marker}")
             positions.append(html.index(marker))
         self.assertEqual(positions, sorted(positions), "нарушен порядок DOM-каркаса")
@@ -782,11 +782,28 @@ class OrderUnifiedLayoutTests(TestCase):
             payment_method="cash",
         )
 
+        # Сотруднику шапка страницы не нужна: сразу карточки заказов.
+        staff_skeleton = tuple(
+            marker
+            for marker in self.SKELETON
+            if marker
+            not in (
+                '<header class="legal-header">',
+                '<p class="legal-header__eyebrow">',
+                '<h1 class="legal-header__title">',
+                '<p class="legal-lead">',
+            )
+        )
         response = self.assert_unified_layout(
-            reverse("app_order:order_list"), "app_order/order_list.html"
+            reverse("app_order:order_list"),
+            "app_order/order_list.html",
+            skeleton=staff_skeleton,
         )
         self.assertContains(response, 'class="legal-blocks order-list-layout"')
-        self.assertContains(response, "Поиск по ID, имени или телефону")
+        self.assertNotContains(response, 'class="legal-header"')
+        self.assertNotContains(response, 'class="legal-lead"')
+        self.assertNotContains(response, "order-controls")
+        self.assertNotContains(response, "search-form")
         self.assertContains(response, 'class="orders-list"')
         self.assertContains(response, f'class="order-card status-{order.status}"')
         self.assertContains(response, 'class="order-card__head"')
@@ -796,6 +813,20 @@ class OrderUnifiedLayoutTests(TestCase):
         self.assertContains(response, reverse("app_order:order_detail", args=[order.id]))
         self.assertContains(response, 'class="status-select status-new"')
         self.assertNotContains(response, 'class="table-header"')
+
+    def test_order_list_header_for_customers(self):
+        self.client.logout()
+        # logout() очищает сессию, а без выбранного филиала список берёт id=1 из настроек.
+        session = self.client.session
+        session["selected_branch_id"] = str(self.branch.id)
+        session.save()
+
+        response = self.assert_unified_layout(
+            reverse("app_order:order_list"), "app_order/order_list.html"
+        )
+        self.assertContains(response, '<header class="legal-header">')
+        self.assertContains(response, '<p class="legal-lead">')
+        self.assertNotContains(response, "order-controls")
 
     def test_order_detail_layout(self):
         order = Order.objects.create(
