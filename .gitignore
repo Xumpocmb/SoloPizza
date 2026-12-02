@@ -129,6 +129,8 @@ db.sqlite3
 /static/admin/
 /static/account/
 /static/modeltranslation/
+/static/debug_toolbar/
+/static/rest_framework/
 /AGENTS.md
 /secrets
 
