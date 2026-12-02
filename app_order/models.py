@@ -433,17 +433,18 @@ class OrderItem(models.Model):
 
 
 @receiver(post_save, sender=OrderItem)
-def update_order_on_item_change(sender, instance, **kwargs):
+def update_order_on_item_change(sender, instance, raw=False, **kwargs):
     instance.clear_total_cache()
-    if order_recalculation_suspended():
+    # loaddata сохраняет позиции с raw=True: пересчитывать итоги на каждой из тысяч строк не нужно
+    if raw or order_recalculation_suspended():
         return
     instance.order.update_order_items()
 
 
 @receiver(post_delete, sender=OrderItem)
-def update_order_on_item_delete(sender, instance, **kwargs):
+def update_order_on_item_delete(sender, instance, raw=False, **kwargs):
     instance.clear_total_cache()
-    if order_recalculation_suspended():
+    if raw or order_recalculation_suspended():
         return
     instance.order.update_order_items()
 

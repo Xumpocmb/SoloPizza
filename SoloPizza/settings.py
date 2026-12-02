@@ -98,23 +98,30 @@ TEMPLATES = [
 
 WSGI_APPLICATION = "SoloPizza.wsgi.application"
 
-DATABASES = {
-    "default": {
-        "ENGINE": "django.db.backends.sqlite3",
-        "NAME": BASE_DIR / "db.sqlite3",
-    }
-}
+# PostgreSQL включается только при заданном DB_HOST: без него проект остаётся на SQLite.
+# Так деплой нового кода не ломает прод, а локальные тесты по умолчанию работают без БД-сервера.
+DB_ENGINE = os.getenv("DB_ENGINE") or ("postgresql" if os.getenv("DB_HOST") else "sqlite3")
 
-# DATABASES = {
-#     "default": {
-#         "ENGINE": "django.db.backends.postgresql",
-#         "NAME": os.getenv("POSTGRES_DB", "solopizza"),
-#         "USER": os.getenv("POSTGRES_USER", "soloadmin"),
-#         "PASSWORD": os.getenv("POSTGRES_PASSWORD", "1234"),
-#         "HOST": os.getenv("DB_HOST", "db"),
-#         "PORT": os.getenv("DB_PORT", "5432"),
-#     }
-# }
+if DB_ENGINE == "postgresql":
+    DATABASES = {
+        "default": {
+            "ENGINE": "django.db.backends.postgresql",
+            "NAME": os.getenv("DB_NAME", "solopizza"),
+            "USER": os.getenv("DB_USER", "solopizza"),
+            "PASSWORD": os.getenv("DB_PASSWORD", ""),
+            "HOST": os.getenv("DB_HOST", "127.0.0.1"),
+            "PORT": os.getenv("DB_PORT", "5432"),
+            "CONN_MAX_AGE": int(os.getenv("DB_CONN_MAX_AGE", "60")),
+            "CONN_HEALTH_CHECKS": True,
+        }
+    }
+else:
+    DATABASES = {
+        "default": {
+            "ENGINE": "django.db.backends.sqlite3",
+            "NAME": BASE_DIR / "db.sqlite3",
+        }
+    }
 
 AUTHENTICATION_BACKENDS = [
     "django.contrib.auth.backends.ModelBackend",
