@@ -510,6 +510,6 @@ class ReviewListView(APIView):
     def post(self, request):
         serializer = api_serializers.ReviewSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        # статус по умолчанию «На модерации»: в ленту попадёт после одобрения на сайте
+        # статус по умолчанию «На модерации»: в ленту попадёт после одобрения в админ-панели
         review = Review.objects.create(user=request.user, **serializer.validated_data)
         return Response(api_serializers.ReviewSerializer(review).data, status=201)

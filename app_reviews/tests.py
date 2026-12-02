@@ -211,3 +211,80 @@ class ReviewsCardLayoutTests(TestCase):
         self.assertEqual(review.user, self.user)
         self.assertEqual(review.rating, 5)
         self.assertEqual(review.status, "pending")
+
+
+class ReviewAdminModerationTests(TestCase):
+    """Модерация отзывов перенесена в админ-панель."""
+
+    def setUp(self):
+        self.admin = User.objects.create_superuser(username="moderator", password="Sup3r-secret")
+        self.author = User.objects.create_user(username="client4", password="Sup3r-secret")
+        self.review = Review.objects.create(
+            user=self.author,
+            text="Отзыв для модерации в админке",
+            rating=5,
+            status="pending",
+        )
+        self.client.force_login(self.admin)
+
+    def test_admin_changelist_is_available(self):
+        response = self.client.get(reverse("admin:app_reviews_review_changelist"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Отзыв для модерации в админке")
+
+    def test_approve_action_sets_moderator_and_date(self):
+        response = self.client.post(
+            reverse("admin:app_reviews_review_changelist"),
+            {
+                "action": "approve_reviews",
+                "_selected_action": [str(self.review.pk)],
+            },
+        )
+
+        self.assertEqual(response.status_code, 302)
+        self.review.refresh_from_db()
+        self.assertEqual(self.review.status, "approved")
+        self.assertEqual(self.review.moderator, self.admin)
+        self.assertIsNotNone(self.review.moderation_date)
+
+    def test_reject_action_sets_moderator_and_date(self):
+        response = self.client.post(
+            reverse("admin:app_reviews_review_changelist"),
+            {
+                "action": "reject_reviews",
+                "_selected_action": [str(self.review.pk)],
+            },
+        )
+
+        self.assertEqual(response.status_code, 302)
+        self.review.refresh_from_db()
+        self.assertEqual(self.review.status, "rejected")
+        self.assertEqual(self.review.moderator, self.admin)
+        self.assertIsNotNone(self.review.moderation_date)
+
+    def test_status_change_in_change_form_sets_moderator_and_date(self):
+        response = self.client.post(
+            reverse("admin:app_reviews_review_change", args=[self.review.pk]),
+            {
+                "user": str(self.author.pk),
+                "rating": "4",
+                "text": "Отредактированный отзыв",
+                "status": "approved",
+                "is_published": "on",
+                "moderation_comment": "",
+            },
+        )
+
+        self.assertEqual(response.status_code, 302)
+        self.review.refresh_from_db()
+        self.assertEqual(self.review.status, "approved")
+        self.assertEqual(self.review.rating, 4)
+        self.assertEqual(self.review.moderator, self.admin)
+        self.assertIsNotNone(self.review.moderation_date)
+
+    def test_old_moderation_pages_are_removed(self):
+        self.assertEqual(self.client.get("/reviews/moderation/").status_code, 404)
+        self.assertEqual(
+            self.client.get(f"/reviews/moderate/{self.review.pk}/").status_code, 404
+        )
