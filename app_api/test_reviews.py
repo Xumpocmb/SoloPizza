@@ -22,7 +22,7 @@ class ReviewApiTests(TestCase):
         return client
 
     def test_list_shows_only_approved_published_without_login_or_email(self):
-        Review.objects.create(user=self.anna, text="Вкусно", rating=5, status="approved")
+        Review.objects.create(user=self.anna, text="Вкусно", rating=5, status="approved", is_published=True)
         Review.objects.create(user=self.anna, text="Ждёт модерации", rating=4)
         Review.objects.create(user=self.anna, text="Скрыт", rating=3, status="approved", is_published=False)
 
@@ -33,7 +33,7 @@ class ReviewApiTests(TestCase):
 
     def test_author_without_name_is_guest(self):
         nameless = User.objects.create_user(username="x@gmail.com")
-        Review.objects.create(user=nameless, text="Норм", rating=4, status="approved")
+        Review.objects.create(user=nameless, text="Норм", rating=4, status="approved", is_published=True)
         self.assertEqual(self.client.get("/api/v1/reviews/").json()[0]["author"], "Гость")
 
     def test_guest_cannot_post(self):
@@ -47,6 +47,7 @@ class ReviewApiTests(TestCase):
         self.assertEqual(response.status_code, 201, response.json())
         review = Review.objects.get()
         self.assertEqual((review.user, review.status, review.rating), (self.anna, "pending", 5))
+        self.assertFalse(review.is_published)
         self.assertEqual(self.client.get("/api/v1/reviews/").json(), [])  # до одобрения в ленте нет
 
     def test_rating_and_text_are_validated(self):

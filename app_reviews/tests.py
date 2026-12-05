@@ -72,6 +72,16 @@ class BookViewTests(TestCase):
         self.assertContains(response, 'class="review-card review-card--own"')
         self.assertContains(response, 'class="review-status review-status--approved"')
 
+    def test_review_detail_hides_reviews_that_are_not_approved(self):
+        """Прямая ссылка на неодобренный отзыв недоступна, даже если он помечен опубликованным."""
+        pending = Review.objects.create(
+            user=self.user, text="Ждёт модерации", rating=3, status="pending", is_published=True
+        )
+
+        response = self.client.get(reverse("app_reviews:review_detail", args=[pending.pk]))
+
+        self.assertEqual(response.status_code, 404)
+
 
 class ReviewsLegalLayoutTests(TestCase):
     """Единый лаконичный каркас публичных страниц отзывов."""
@@ -211,6 +221,8 @@ class ReviewsCardLayoutTests(TestCase):
         self.assertEqual(review.user, self.user)
         self.assertEqual(review.rating, 5)
         self.assertEqual(review.status, "pending")
+        # Публикацию ставит только модератор в админке, не автор отзыва.
+        self.assertFalse(review.is_published)
 
 
 class ReviewAdminModerationTests(TestCase):

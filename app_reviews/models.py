@@ -23,7 +23,7 @@ class Review(models.Model):
     rating = models.PositiveSmallIntegerField(validators=[MinValueValidator(1), MaxValueValidator(5)], choices=RATING_CHOICES, verbose_name="Оценка")
     created_at = models.DateTimeField(auto_now_add=True, verbose_name="Дата создания")
     updated_at = models.DateTimeField(auto_now=True, verbose_name="Дата обновления")
-    is_published = models.BooleanField(default=True, verbose_name="Опубликовано")
+    is_published = models.BooleanField(default=False, verbose_name="Опубликовано")
 
     status = models.CharField(max_length=10, choices=STATUS_CHOICES, default="pending", verbose_name="Статус модерации")
     moderator = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="moderated_reviews", verbose_name="Модератор")

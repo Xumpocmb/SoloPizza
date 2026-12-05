@@ -30,7 +30,7 @@ def review_list(request):
 
 
 def review_detail(request, pk):
-    review = get_object_or_404(Review, pk=pk, is_published=True)
+    review = get_object_or_404(Review, pk=pk, is_published=True, status="approved")
     return render(
         request,
         "app_reviews/review_detail.html",
