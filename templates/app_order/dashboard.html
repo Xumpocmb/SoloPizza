@@ -3,10 +3,10 @@
 
 {% block title %}Дашборд - Solo Pizza{% endblock %}
 
-{% block meta_description %}Дашборд Solo Pizza: выручка, заказы, средний чек, время покупок, популярные товары и категории.{% endblock %}
-{% block meta_keywords %}дашборд, аналитика заказов, Solo Pizza{% endblock %}
-{% block og_description %}Дашборд Solo Pizza: выручка, заказы и популярные товары.{% endblock %}
-{% block twitter_description %}Дашборд Solo Pizza: выручка, заказы и популярные товары.{% endblock %}
+{% block meta_description %}Дашборд Solo Pizza: выручка, заказы, средний чек, клиенты, скидки, способы получения и оплаты, популярные товары и добавки.{% endblock %}
+{% block meta_keywords %}дашборд, аналитика заказов, маркетинг, Solo Pizza{% endblock %}
+{% block og_description %}Дашборд Solo Pizza: выручка, заказы, клиенты, скидки и популярные товары.{% endblock %}
+{% block twitter_description %}Дашборд Solo Pizza: выручка, заказы, клиенты, скидки и популярные товары.{% endblock %}
 
 {% block body_class %}s-order-list s-dashboard{% endblock %}
 
@@ -99,6 +99,34 @@
             color: var(--text-muted);
         }
 
+        .dashboard-stat__hint {
+            margin-top: 6px;
+            color: var(--text-muted);
+            font-size: 0.82rem;
+        }
+
+        .dashboard-summary--secondary {
+            margin-top: -8px;
+        }
+
+        .dashboard-delta {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            margin-top: 8px;
+            color: var(--text-muted);
+            font-size: 0.82rem;
+            font-weight: 600;
+        }
+
+        .dashboard-delta--up {
+            color: #0a9b59;
+        }
+
+        .dashboard-delta--down {
+            color: #d64545;
+        }
+
         .dashboard-card {
             margin-bottom: 20px;
             padding: 22px;
@@ -133,6 +161,11 @@
             display: grid;
             grid-template-columns: repeat(2, minmax(0, 1fr));
             gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .dashboard-grid--three {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
         }
 
         .dashboard-grid .dashboard-card {
@@ -141,6 +174,18 @@
 
         .dashboard-grid .dashboard-chart {
             height: 320px;
+        }
+
+        .dashboard-grid--three .dashboard-chart {
+            height: 300px;
+        }
+
+        .dashboard-chart--bars {
+            height: 380px;
+        }
+
+        .dashboard-grid .dashboard-chart--bars {
+            height: 380px;
         }
 
         .dashboard-empty {
@@ -157,12 +202,9 @@
                 grid-template-columns: 1fr;
             }
 
-            .dashboard-grid {
+            .dashboard-grid,
+            .dashboard-grid--three {
                 grid-template-columns: 1fr;
-            }
-
-            .dashboard-grid .dashboard-card {
-                margin-bottom: 20px;
             }
 
             .dashboard-chart {
@@ -235,6 +277,15 @@
                 <div class="dashboard-stat__value">
                     {{ dashboard.summary.revenue|floatformat:2 }} <small>руб.</small>
                 </div>
+                {% with change=dashboard.comparison.revenue %}
+                    {% if change %}
+                        <div class="dashboard-delta dashboard-delta--{{ change.direction }}">
+                            {% if change.direction == 'up' %}▲{% else %}▼{% endif %} {{ change.percent }}% к прошлому периоду
+                        </div>
+                    {% else %}
+                        <div class="dashboard-delta">нет заказов в прошлом периоде</div>
+                    {% endif %}
+                {% endwith %}
             </div>
             <div class="dashboard-stat">
                 <div class="dashboard-stat__label">
@@ -242,6 +293,15 @@
                     Заказы
                 </div>
                 <div class="dashboard-stat__value">{{ dashboard.summary.orders }}</div>
+                {% with change=dashboard.comparison.orders %}
+                    {% if change %}
+                        <div class="dashboard-delta dashboard-delta--{{ change.direction }}">
+                            {% if change.direction == 'up' %}▲{% else %}▼{% endif %} {{ change.percent }}% к прошлому периоду
+                        </div>
+                    {% else %}
+                        <div class="dashboard-delta">нет заказов в прошлом периоде</div>
+                    {% endif %}
+                {% endwith %}
             </div>
             <div class="dashboard-stat">
                 <div class="dashboard-stat__label">
@@ -250,6 +310,50 @@
                 </div>
                 <div class="dashboard-stat__value">
                     {{ dashboard.summary.average_check|floatformat:2 }} <small>руб.</small>
+                </div>
+                {% with change=dashboard.comparison.average_check %}
+                    {% if change %}
+                        <div class="dashboard-delta dashboard-delta--{{ change.direction }}">
+                            {% if change.direction == 'up' %}▲{% else %}▼{% endif %} {{ change.percent }}% к прошлому периоду
+                        </div>
+                    {% else %}
+                        <div class="dashboard-delta">нет заказов в прошлом периоде</div>
+                    {% endif %}
+                {% endwith %}
+            </div>
+        </div>
+
+        <div class="dashboard-summary dashboard-summary--secondary">
+            <div class="dashboard-stat">
+                <div class="dashboard-stat__label">
+                    <i class="fas fa-users" aria-hidden="true"></i>
+                    Клиенты
+                </div>
+                <div class="dashboard-stat__value">{{ dashboard.customers.unique }}</div>
+                <div class="dashboard-stat__hint">
+                    {{ dashboard.customers.orders_per_customer }} заказа на клиента за период
+                </div>
+            </div>
+            <div class="dashboard-stat">
+                <div class="dashboard-stat__label">
+                    <i class="fas fa-rotate-right" aria-hidden="true"></i>
+                    Повторные заказы
+                </div>
+                <div class="dashboard-stat__value">{{ dashboard.customers.repeat_share }}%</div>
+                <div class="dashboard-stat__hint">
+                    Доля заказов от клиентов, заказавших 2+ раза за период
+                </div>
+            </div>
+            <div class="dashboard-stat">
+                <div class="dashboard-stat__label">
+                    <i class="fas fa-tags" aria-hidden="true"></i>
+                    Скидки
+                </div>
+                <div class="dashboard-stat__value">
+                    {{ dashboard.discounts.amount|floatformat:2 }} <small>руб.</small>
+                </div>
+                <div class="dashboard-stat__hint">
+                    {{ dashboard.discounts.share }}% заказов со скидкой
                 </div>
             </div>
         </div>
@@ -279,6 +383,64 @@
                 <canvas id="purchasesChart" aria-label="Распределение заказов по часам и дням недели" role="img"></canvas>
             </div>
         </section>
+
+        <div class="dashboard-grid dashboard-grid--three">
+            <section class="dashboard-card" aria-labelledby="delivery-title">
+                <h2 id="delivery-title">Как получают</h2>
+                <p class="dashboard-card__hint">Доставка, самовывоз или зал — доля заказов.</p>
+                <div class="dashboard-chart">
+                    <canvas id="deliveryChart" aria-label="Доля способов получения заказа" role="img"></canvas>
+                </div>
+            </section>
+
+            <section class="dashboard-card" aria-labelledby="payments-title">
+                <h2 id="payments-title">Чем платят</h2>
+                <p class="dashboard-card__hint">Распределение заказов по способу оплаты.</p>
+                <div class="dashboard-chart">
+                    <canvas id="paymentsChart" aria-label="Доля способов оплаты" role="img"></canvas>
+                </div>
+            </section>
+
+            <section class="dashboard-card" aria-labelledby="sources-title">
+                <h2 id="sources-title">Откуда заказы</h2>
+                <p class="dashboard-card__hint">Сайт или мобильное приложение.</p>
+                <div class="dashboard-chart">
+                    <canvas id="sourcesChart" aria-label="Доля заказов с сайта и из приложения" role="img"></canvas>
+                </div>
+            </section>
+        </div>
+
+        <section class="dashboard-card" aria-labelledby="weekday-check-title">
+            <h2 id="weekday-check-title">Средний чек по дням недели</h2>
+            <p class="dashboard-card__hint">
+                Когда заказывают дороже: средний чек по каждому дню недели за период. Подсказка для акций в «слабые» дни.
+            </p>
+            <div class="dashboard-chart">
+                <canvas id="weekdayCheckChart" aria-label="Средний чек по дням недели" role="img"></canvas>
+            </div>
+        </section>
+
+        <div class="dashboard-grid">
+            <section class="dashboard-card" aria-labelledby="products-revenue-title">
+                <h2 id="products-revenue-title">Выручка по товарам</h2>
+                <p class="dashboard-card__hint">
+                    Топ-9 товаров по выручке с учётом бортов и добавок; «Остальные» — всё прочее.
+                </p>
+                <div class="dashboard-chart dashboard-chart--bars">
+                    <canvas id="productsRevenueChart" aria-label="Выручка по товарам" role="img"></canvas>
+                </div>
+            </section>
+
+            <section class="dashboard-card" aria-labelledby="extras-title">
+                <h2 id="extras-title">Добавки и соусы</h2>
+                <p class="dashboard-card__hint">
+                    Что чаще берут вместе с заказом — кандидаты на комбо и апселл.
+                </p>
+                <div class="dashboard-chart dashboard-chart--bars">
+                    <canvas id="extrasChart" aria-label="Популярность добавок и соусов" role="img"></canvas>
+                </div>
+            </section>
+        </div>
 
         <div class="dashboard-grid">
             <section class="dashboard-card" aria-labelledby="products-title">
@@ -546,7 +708,7 @@
                 }));
             }
 
-            function pieChart(canvasId, labels, values, emptyMessage) {
+            function shareChart(canvasId, labels, values, emptyMessage, type) {
                 var canvas = document.getElementById(canvasId);
                 if (!canvas) {
                     return;
@@ -558,7 +720,7 @@
                 });
 
                 chartInstances.push(new Chart(canvas, {
-                    type: "pie",
+                    type: type || "pie",
                     data: {
                         labels: labels,
                         datasets: [{
@@ -572,6 +734,7 @@
                     options: {
                         responsive: true,
                         maintainAspectRatio: false,
+                        cutout: type === "doughnut" ? "55%" : 0,
                         plugins: {
                             legend: {
                                 position: "bottom",
@@ -594,6 +757,62 @@
                         }
                     },
                     plugins: [emptyStatePlugin(emptyMessage)]
+                }));
+            }
+
+            function barChart(canvasId, labels, values, options) {
+                var canvas = document.getElementById(canvasId);
+                if (!canvas) {
+                    return;
+                }
+
+                var horizontal = Boolean(options.horizontal);
+
+                chartInstances.push(new Chart(canvas, {
+                    type: "bar",
+                    data: {
+                        labels: labels,
+                        datasets: [{
+                            data: values,
+                            backgroundColor: horizontal ? "rgba(7, 155, 89, 0.7)" : "rgba(59, 130, 246, 0.75)",
+                            borderRadius: 6,
+                            maxBarThickness: horizontal ? 22 : 46
+                        }]
+                    },
+                    options: {
+                        indexAxis: horizontal ? "y" : "x",
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { display: false },
+                            tooltip: {
+                                callbacks: {
+                                    label: function (context) {
+                                        var value = context.parsed[horizontal ? "x" : "y"];
+                                        return options.money ? money(value) : value + " шт.";
+                                    }
+                                }
+                            }
+                        },
+                        scales: {
+                            x: {
+                                beginAtZero: true,
+                                grid: { color: gridColor },
+                                ticks: { autoSkip: false, maxRotation: horizontal ? 0 : 45 },
+                                title: {
+                                    display: horizontal,
+                                    text: horizontal ? (options.money ? "Выручка, руб." : "Количество, шт.") : ""
+                                }
+                            },
+                            y: {
+                                beginAtZero: true,
+                                grid: { color: gridColor },
+                                ticks: { autoSkip: false },
+                                title: { display: !horizontal, text: horizontal ? "" : "Сумма, руб." }
+                            }
+                        }
+                    },
+                    plugins: [emptyStatePlugin(options.emptyMessage)]
                 }));
             }
 
@@ -646,8 +865,27 @@
                 });
             }
 
-            pieChart("productsChart", data.products.labels, data.products.values, "Нет проданных товаров");
-            pieChart("categoriesChart", data.categories.labels, data.categories.values, "Нет проданных категорий");
+            shareChart("deliveryChart", data.delivery.labels, data.delivery.values, "Нет данных о получении", "doughnut");
+            shareChart("paymentsChart", data.payments.labels, data.payments.values, "Нет данных об оплате", "doughnut");
+            shareChart("sourcesChart", data.sources.labels, data.sources.values, "Нет данных об источнике", "doughnut");
+
+            barChart("weekdayCheckChart", data.weekday_check.labels, data.weekday_check.values, {
+                money: true,
+                emptyMessage: "Нет данных за период"
+            });
+            barChart("productsRevenueChart", data.products_revenue.labels, data.products_revenue.values, {
+                horizontal: true,
+                money: true,
+                emptyMessage: "Нет проданных товаров"
+            });
+            barChart("extrasChart", data.extras.labels, data.extras.values, {
+                horizontal: true,
+                money: false,
+                emptyMessage: "Нет добавок за период"
+            });
+
+            shareChart("productsChart", data.products.labels, data.products.values, "Нет проданных товаров", "pie");
+            shareChart("categoriesChart", data.categories.labels, data.categories.values, "Нет проданных категорий", "pie");
             }
 
             if (document.readyState === "loading") {

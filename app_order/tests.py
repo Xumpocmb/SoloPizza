@@ -12,7 +12,7 @@ from django.utils import timezone
 
 from app_home.models import CafeBranch, SiteSettings, WorkingHours
 from app_order.dashboard import build_dashboard
-from app_catalog.models import Category, PizzaSizes, Product, ProductVariant
+from app_catalog.models import Category, PizzaSizes, PizzaSauce, Product, ProductVariant
 from app_order import statistics
 from app_order.models import DailyOrderNumber, Order, OrderItem
 from app_order.forms import CheckoutForm, OrderEditForm
@@ -484,8 +484,17 @@ class DashboardAccessTests(TestCase):
         self.assertTemplateUsed(response, "app_order/dashboard.html")
         self.assertContains(response, "Выручка и заказы")
         self.assertContains(response, "Когда покупают")
+        self.assertContains(response, "Как получают")
+        self.assertContains(response, "Чем платят")
+        self.assertContains(response, "Откуда заказы")
+        self.assertContains(response, "Средний чек по дням недели")
+        self.assertContains(response, "Выручка по товарам")
+        self.assertContains(response, "Добавки и соусы")
         self.assertContains(response, "Товары")
         self.assertContains(response, "Категории")
+        self.assertContains(response, 'id="deliveryChart"')
+        self.assertContains(response, 'id="weekdayCheckChart"')
+        self.assertContains(response, 'id="productsRevenueChart"')
         # Символ белорусского рубля берётся из подключённого шрифта nbrb.
         self.assertContains(response, "nbrb-icon")
         self.assertNotContains(response, "fa-ruble-sign")
@@ -590,19 +599,23 @@ class DashboardDataTests(TestCase):
         variant = ProductVariant.objects.create(product=product, size=self.size, price=Decimal(price))
         return product, variant
 
-    def make_order(self, when, items, status="completed"):
+    def make_order(self, when, items, status="completed", delivery_type="pickup",
+                   payment_method="cash", source="site", phone="+375291112233", discount=None):
         order = Order.objects.create(
             branch=self.branch,
             customer_name="Иван",
-            phone_number="+375291112233",
-            delivery_type="pickup",
-            payment_method="cash",
+            phone_number=phone,
+            delivery_type=delivery_type,
+            payment_method=payment_method,
+            source=source,
             payment_status=True,
             status=status,
         )
         for product, variant, quantity in items:
             OrderItem.objects.create(order=order, product=product, variant=variant, quantity=quantity)
 
+        if discount is not None:
+            Order.objects.filter(pk=order.pk).update(discount_amount=Decimal(discount))
         Order.objects.filter(pk=order.pk).update(created_at=when)
         order.refresh_from_db()
         return order
@@ -690,6 +703,113 @@ class DashboardDataTests(TestCase):
         self.assertEqual(purchases["matrix"][weekday_index][18], 1)
         self.assertEqual(purchases["max"], 1)
         self.assertEqual(purchases["weekdays"][weekday_index], ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"][weekday_index])
+
+    def test_delivery_payment_and_source_distribution(self):
+        product, variant = self.make_product("Маргарита", self.pizza, "25.00")
+        self.make_order(
+            self.at(0, 12), [(product, variant, 1)],
+            delivery_type="delivery", payment_method="card", source="app",
+        )
+        self.make_order(
+            self.at(0, 13), [(product, variant, 1)],
+            delivery_type="pickup", payment_method="cash", source="site",
+        )
+        self.make_order(
+            self.at(0, 14), [(product, variant, 1)],
+            delivery_type="pickup", payment_method="cash", source="site",
+        )
+
+        dashboard = build_dashboard("week")
+
+        self.assertEqual(dashboard["delivery"]["labels"], ["Самовывоз", "Доставка"])
+        self.assertEqual(dashboard["delivery"]["values"], [2, 1])
+        self.assertEqual(dashboard["payments"]["labels"], ["Наличные", "Карта"])
+        self.assertEqual(dashboard["payments"]["values"], [2, 1])
+        self.assertEqual(dashboard["sources"]["labels"], ["Сайт", "Приложение"])
+        self.assertEqual(dashboard["sources"]["values"], [2, 1])
+
+    def test_previous_period_comparison(self):
+        product, variant = self.make_product("Маргарита", self.pizza, "25.00")
+        # Прошлая неделя: 25 руб. Текущая: 50 руб. и столько же заказов.
+        self.make_order(self.at(8, 12), [(product, variant, 1)])
+        self.make_order(self.at(0, 12), [(product, variant, 2)])
+
+        comparison = build_dashboard("week")["comparison"]
+
+        self.assertEqual(comparison["revenue"], {"percent": 100.0, "direction": "up"})
+        self.assertEqual(comparison["orders"], {"percent": 0.0, "direction": "up"})
+        self.assertEqual(comparison["average_check"], {"percent": 100.0, "direction": "up"})
+
+    def test_comparison_is_empty_without_previous_orders(self):
+        product, variant = self.make_product("Маргарита", self.pizza, "25.00")
+        self.make_order(self.at(0, 12), [(product, variant, 1)])
+
+        comparison = build_dashboard("week")["comparison"]
+
+        self.assertIsNone(comparison["revenue"])
+        self.assertIsNone(comparison["orders"])
+        self.assertIsNone(comparison["average_check"])
+
+    def test_customers_counts_unique_and_repeat_share(self):
+        product, variant = self.make_product("Маргарита", self.pizza, "25.00")
+        self.make_order(self.at(0, 12), [(product, variant, 1)], phone="+375291110001")
+        self.make_order(self.at(0, 13), [(product, variant, 1)], phone="+375291110001")
+        self.make_order(self.at(0, 14), [(product, variant, 1)], phone="+375291110002")
+
+        customers = build_dashboard("week")["customers"]
+
+        self.assertEqual(customers["unique"], 2)
+        self.assertEqual(customers["orders_per_customer"], 1.5)
+        self.assertEqual(customers["repeat_share"], 66.7)
+
+    def test_discounts_amount_and_share(self):
+        product, variant = self.make_product("Маргарита", self.pizza, "25.00")
+        self.make_order(self.at(0, 12), [(product, variant, 1)], discount="5.00")
+        self.make_order(self.at(0, 13), [(product, variant, 1)])
+
+        discounts = build_dashboard("week")["discounts"]
+
+        self.assertEqual(discounts["amount"], 5.0)
+        self.assertEqual(discounts["orders"], 1)
+        self.assertEqual(discounts["share"], 50.0)
+
+    def test_weekday_average_check(self):
+        first, first_variant = self.make_product("Маргарита", self.pizza, "20.00")
+        second, second_variant = self.make_product("Пепперони", self.pizza, "30.00")
+        moment = self.at(0, 12)
+        self.make_order(moment, [(first, first_variant, 1)])
+        self.make_order(moment, [(second, second_variant, 1)])
+
+        weekday_check = build_dashboard("week")["weekday_check"]
+        weekday_index = timezone.localtime(moment).isoweekday() - 1
+
+        self.assertEqual(weekday_check["labels"], ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"])
+        self.assertEqual(weekday_check["values"][weekday_index], 25.0)
+        self.assertEqual(weekday_check["orders"][weekday_index], 2)
+
+    def test_products_revenue_uses_final_line_totals(self):
+        first, first_variant = self.make_product("Маргарита", self.pizza, "10.00")
+        second, second_variant = self.make_product("Пепперони", self.pizza, "30.00")
+        self.make_order(
+            self.at(0, 12),
+            [(first, first_variant, 2), (second, second_variant, 1)],
+        )
+
+        revenue = build_dashboard("week")["products_revenue"]
+
+        self.assertEqual(revenue["labels"], ["Пепперони", "Маргарита"])
+        self.assertEqual(revenue["values"], [30.0, 20.0])
+
+    def test_extras_include_sauces(self):
+        product, variant = self.make_product("Маргарита", self.pizza, "25.00")
+        sauce = PizzaSauce.objects.create(name="Чесночный", slug="garlic")
+        order = self.make_order(self.at(0, 12), [(product, variant, 1)])
+        OrderItem.objects.filter(order=order).update(sauce=sauce, quantity=2)
+
+        extras = build_dashboard("week")["extras"]
+
+        self.assertEqual(extras["labels"], ["Соус «Чесночный»"])
+        self.assertEqual(extras["values"], [2])
 
 
 class OrderUnifiedLayoutTests(TestCase):
