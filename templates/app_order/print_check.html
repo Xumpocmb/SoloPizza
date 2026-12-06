@@ -198,6 +198,9 @@
     {% endif %}
     {% if show_order_details %}
     <div class="totals">
+        {% for discount in discount_breakdown %}
+        <div class="discount-info"><span>{% if discount.kind == 'partner' %}Партнерская{% elif discount.kind == 'weekly' %}Пицца недели{% elif discount.kind == 'pickup' %}Самовывоз{% else %}Скидка{% endif %} ({{ discount.percent|floatformat }}%)</span><span>−{{ discount.amount|floatformat:2 }} руб.</span></div>
+        {% endfor %}
         {% if order.delivery_type == 'delivery' and order.delivery_cost > 0 %}
         <div><strong>Стоимость доставки:</strong> {{ order.delivery_cost|floatformat:2 }} руб.</div>
         {% endif %}

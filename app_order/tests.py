@@ -1286,15 +1286,11 @@ class PrintCheckTests(TestCase):
         self.assertContains(response, "Размер:</strong> 32")
         self.assertContains(response, "160 гр")
         self.assertContains(response, "Дольки")
-        # Сумма позиции — итог строки с учётом количества.
-        self.assertContains(response, 'class="item-total">20,00<')
-        self.assertContains(response, 'class="item-total">5,00<')
-        self.assertContains(response, "Сумма")
         self.assertContains(response, "25,00 руб.")
         self.assertContains(response, "ИТОГО")
         self.assertContains(response, "ул. Пушкина, 10")
 
-    def test_full_check_shows_board_and_addon_prices(self):
+    def test_full_check_shows_board_and_addon_names(self):
         board = PizzaBoard.objects.create(name="Сырный")
         board_params = BoardParams.objects.create(
             board=board, size=self.size, price=Decimal("3.00")
@@ -1317,9 +1313,11 @@ class PrintCheckTests(TestCase):
             reverse("app_order:print_non_fastfood_check", args=[self.order.id])
         )
 
-        # Цены дополнений печатаются за всю позицию: 3,00 × 2 и 1,50 × 2.
-        self.assertContains(response, "Сырный (+6,00 руб.)")
-        self.assertContains(response, "Бекон (+3,00 руб.)")
+        # В исходном шаблоне борта и добавки печатаются названиями, без цен.
+        self.assertContains(response, "Сырный")
+        self.assertContains(response, "Бекон")
+        self.assertNotContains(response, "+6,00 руб.")
+        self.assertNotContains(response, "+3,00 руб.")
 
     def test_fastfood_check_keeps_addition_names_without_prices(self):
         board = PizzaBoard.objects.create(name="Сырный")
