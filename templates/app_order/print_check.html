@@ -43,21 +43,26 @@
             border-top: 0;
         }
 
-        .item-line {
+        .item-meta {
             display: flex;
             justify-content: space-between;
-            align-items: baseline;
+            align-items: flex-start;
             gap: 6px;
         }
 
-        .product-name {
+        .item-meta__params {
             min-width: 0;
+        }
+
+        .product-name {
             font-size: 1.1em;
             font-weight: 700;
         }
 
         .item-total {
             flex: none;
+            margin-left: auto;
+            font-size: 0.95em;
             font-weight: 700;
             white-space: nowrap;
         }
@@ -134,25 +139,27 @@
         <div class="items-list">
             {% for data in items_data %}
             <div class="item-block">
-                <div class="item-line">
-                    <span class="product-name">{{ data.item.product.name }}{% if data.item.quantity > 0 %} - <strong>{{ data.item.quantity }}</strong>{% endif %}</span>
+                <div class="product-name">{{ data.item.product.name }}{% if data.item.quantity > 0 %} - <strong>{{ data.item.quantity }}</strong>{% endif %}</div>
+                <div class="item-meta">
+                    <div class="item-meta__params">
+                        {% if data.item.variant.size %}<p class="item-param"><strong>Размер:</strong> {{ data.item.variant.size.name }}</p>{% endif %}
+                        {% if data.item.variant.value %}<p class="item-param">{{ data.item.variant.value }} {{ data.item.variant.get_unit_display }}</p>{% endif %}
+                        {% if data.item.board1 %}<p class="item-param"><strong>Борт 1:</strong> {{ data.item.board1.board.name }}</p>{% endif %}
+                        {% if data.item.board2 %}<p class="item-param"><strong>Борт 2:</strong> {{ data.item.board2.board.name }}</p>{% endif %}
+                        {% if data.item.sauce %}<p class="item-param"><strong>Соус:</strong> {{ data.item.sauce.name }}</p>{% endif %}
+                        {% if data.item.drink %}<p class="item-param"><strong>Напиток:</strong> {{ data.item.drink }}</p>{% endif %}
+                        {% if data.item.addons.exists %}
+                        <p class="item-param"><strong>Добавки:</strong>
+                        {% for addon in data.item.addons.all %}
+                            {{ addon.addon.name }}{% if not forloop.last %}, {% endif %}
+                        {% endfor %}
+                        </p>
+                        {% endif %}
+                    </div>
                     {% if show_order_details %}
                     <span class="item-total">{{ data.final_line_total|floatformat:2 }}</span>
                     {% endif %}
                 </div>
-                {% if data.item.variant.size %}<p class="item-param"><strong>Размер:</strong> {{ data.item.variant.size.name }}</p>{% endif %}
-                {% if data.item.variant.value %}<p class="item-param">{{ data.item.variant.value }} {{ data.item.variant.get_unit_display }}</p>{% endif %}
-                {% if data.item.board1 %}<p class="item-param"><strong>Борт 1:</strong> {{ data.item.board1.board.name }}</p>{% endif %}
-                {% if data.item.board2 %}<p class="item-param"><strong>Борт 2:</strong> {{ data.item.board2.board.name }}</p>{% endif %}
-                {% if data.item.sauce %}<p class="item-param"><strong>Соус:</strong> {{ data.item.sauce.name }}</p>{% endif %}
-                {% if data.item.drink %}<p class="item-param"><strong>Напиток:</strong> {{ data.item.drink }}</p>{% endif %}
-                {% if data.item.addons.exists %}
-                <p class="item-param"><strong>Добавки:</strong>
-                {% for addon in data.item.addons.all %}
-                    {{ addon.addon.name }}{% if not forloop.last %}, {% endif %}
-                {% endfor %}
-                </p>
-                {% endif %}
             </div>
             {% endfor %}
         </div>
