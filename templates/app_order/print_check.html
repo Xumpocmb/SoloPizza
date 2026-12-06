@@ -1,5 +1,4 @@
 <!-- app_order/templates/app_order/print_check.html -->
-{% load tag_split %}
 <!DOCTYPE html>
 <html lang="ru">
 <head>
@@ -9,136 +8,166 @@
     <link rel="stylesheet" href="{% static 'css/styles.css' %}">
     <style>
         :root {
-            --check-font-size: {{ branch.check_font_size }}px;
-            --check-tape-width: {{ branch.check_tape_width }}mm;
+            --check-font-size: {{ branch.check_font_size|default:18 }}px;
+            --check-tape-width: {{ branch.check_tape_width|default:80 }}mm;
         }
-        
-        @media print {
-            @page {
-                margin: 1mm; /* Очень маленькие поля */
-                size: var(--check-tape-width) auto; /* Ширина из настроек филиала, высота автоматическая */
-            }
-            body {
-            font-family: serif;
-            font-size: var(--check-font-size); /* Размер шрифта из настроек филиала */
-            font-weight: 600;
-            margin: 0;
-            padding: 0;
-            width: var(--check-tape-width); /* Ширина из настроек филиала */
-            box-sizing: border-box;
-            color: #000;
-            background-color: white;
-            letter-spacing: -1px;
-        }
-        
-        /* Применяем размер шрифта ко всем элементам чека */
-        .header {
-            font-size: calc(var(--check-font-size) * 1.2) !important;
-        }
-        
-        .items-container {
-            font-size: var(--check-font-size) !important;
-        }
-        
-        .items-header h3 {
-            font-size: calc(var(--check-font-size) * 1.3) !important;
-        }
-        
-        .item-param {
-            font-size: calc(var(--check-font-size) * 1.1) !important;
-            line-height: calc(var(--check-font-size) * 1.2) !important;
-        }
-        
-        .totals {
-            font-size: calc(var(--check-font-size) * 1.1) !important;
-        }
-        
-        .footer {
-            font-size: var(--check-font-size) !important;
-        }
-        
-        .discount-info {
-            font-size: calc(var(--check-font-size) * 0.9) !important;
-        }
-        }
-        
+
         body {
             font-family: serif;
-            font-size: var(--check-font-size); /* Размер шрифта из настроек филиала */
+            font-size: var(--check-font-size);
             font-weight: 400;
             margin: 0;
             padding: 0;
-            width: var(--check-tape-width); /* Ширина из настроек филиала */
+            width: var(--check-tape-width);
             box-sizing: border-box;
-            letter-spacing: -1px;
+            color: #000;
+            background-color: #fff;
+            line-height: 1.25;
         }
-        
-        /* Применяем размер шрифта ко всем элементам чека в обычном режиме */
-        .header {
-            font-size: calc(var(--check-font-size) * 1.2) !important;
+
+        .check-shop {
+            margin-bottom: 6px;
+            text-align: center;
         }
-        
+
+        .check-shop__name {
+            font-size: 1.3em;
+            font-weight: 700;
+        }
+
+        .check-shop__line {
+            font-size: 0.95em;
+        }
+
+        .order-details > div {
+            margin: 1px 0;
+        }
+
         .items-container {
-            font-size: var(--check-font-size) !important;
+            margin-top: 6px;
         }
-        
-        .items-header h3 {
-            font-size: calc(var(--check-font-size) * 1.3) !important;
+
+        .item-block {
+            padding: 4px 0;
+            border-top: 1px dashed #000;
         }
-        
-        .item-param {
-            font-size: calc(var(--check-font-size) * 1.1) !important;
-            line-height: calc(var(--check-font-size) * 1.0) !important;
+
+        .item-block:first-child {
+            padding-top: 0;
+            border-top: 0;
         }
-        
+
+        .item-line {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            gap: 6px;
+        }
+
         .product-name {
-            font-size: calc(var(--check-font-size) * 1.2) !important;
-            line-height: calc(var(--check-font-size) * 0.9) !important;
-            margin-top: 5px;
-            font-weight: 600;
+            min-width: 0;
+            font-size: 1.1em;
+            font-weight: 700;
         }
-        
+
+        .item-total {
+            flex: none;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        .item-param {
+            margin: 0;
+            padding-left: 2mm;
+            font-size: 0.95em;
+        }
+
         .totals {
-            font-size: calc(var(--check-font-size) * 1.1) !important;
+            margin-top: 6px;
+            padding-top: 4px;
+            border-top: 1px solid #000;
         }
-        
-        .footer {
-            font-size: var(--check-font-size) !important;
+
+        .total-row {
+            display: flex;
+            justify-content: space-between;
+            gap: 6px;
         }
-        
+
+        .total-row--grand {
+            margin-top: 2px;
+            font-size: 1.15em;
+            font-weight: 700;
+        }
+
         .discount-info {
-            font-size: calc(var(--check-font-size) * 0.9) !important;
+            font-size: 0.95em;
+        }
+
+        .no-print {
+            margin-top: 12px;
+        }
+
+        @media print {
+            @page {
+                margin: 1mm;
+                size: var(--check-tape-width) auto;
+            }
+
+            body {
+                font-weight: 600;
+            }
+
+            .item-block {
+                break-inside: avoid;
+                page-break-inside: avoid;
+            }
+
+            .no-print {
+                display: none !important;
+            }
         }
     </style>
 </head>
 <body class="s-print">
 
-    {% if show_order_details %}
+    {% if branch %}
+    <div class="check-shop">
+        <div class="check-shop__name">{{ branch.name }}</div>
+        {% if show_order_details and branch.address %}
+        <div class="check-shop__line">{{ branch.address }}</div>
+        {% endif %}
+        {% if show_order_details and branch.first_phone %}
+        <div class="check-shop__line">{{ branch.first_phone.dial }}</div>
+        {% endif %}
+    </div>
+    {% endif %}
+
     <div class="order-details">
         <div><strong>Заказ #:</strong> {{ order.print_number }}</div>
         <div><strong>Дата:</strong> {{ order.created_at|date:"d.m.Y H:i" }}</div>
+        {% if show_order_details %}
         <div><strong>Клиент:</strong> {{ order.customer_name }}</div>
         <div><strong>Телефон:</strong> {{ order.phone_number }}</div>
         {% if order.delivery_type == 'delivery' %}
-        <div><strong>Адрес:</strong><span class="underlined_text">{{ order.address }}</span></div>
+        <div><strong>Адрес:</strong> <span class="underlined_text">{{ order.address }}</span></div>
+        {% endif %}
         {% endif %}
     </div>
-    {% else %}
-    <!-- Для чека "Только Фастфуд" показываем минимум -->
-    <div class="order-details">
-        <div><strong>Заказ #:</strong> {{ order.print_number }}</div>
-        <div><strong>Дата:</strong> {{ order.created_at|date:"d.m.Y H:i" }}</div>
-    </div>
-    {% endif %}
 
     {% if items_data %}
     <div class="items-container">
         <div class="items-list">
             {% for data in items_data %}
             <div class="item-block">
-                <div class="product-name">{{ data.item.product.name }} {% if data.item.quantity > 0 %} - <strong>{{ data.item.quantity }}</strong>{% endif%}</div>
+                <div class="item-line">
+                    <span class="product-name">{{ data.item.product.name }}{% if data.item.quantity > 0 %} - <strong>{{ data.item.quantity }}</strong>{% endif %}</span>
+                    {% if show_order_details %}
+                    <span class="item-total">{{ data.final_line_total|floatformat:2 }}</span>
+                    {% endif %}
+                </div>
                 {% if data.item.variant.size %}<p class="item-param"><strong>Размер:</strong> {{ data.item.variant.size.name }}</p>{% endif %}
-                {% if data.item.variant.value %}<p class="item-param">{{ data.item.variant.value }} {{data.item.variant.get_unit_display }}</p>{% endif %}
+                {% if data.item.variant.value %}<p class="item-param">{{ data.item.variant.value }} {{ data.item.variant.get_unit_display }}</p>{% endif %}
                 {% if data.item.board1 %}<p class="item-param"><strong>Борт 1:</strong> {{ data.item.board1.board.name }}</p>{% endif %}
                 {% if data.item.board2 %}<p class="item-param"><strong>Борт 2:</strong> {{ data.item.board2.board.name }}</p>{% endif %}
                 {% if data.item.sauce %}<p class="item-param"><strong>Соус:</strong> {{ data.item.sauce.name }}</p>{% endif %}
@@ -155,15 +184,13 @@
         </div>
     </div>
 
-
-    {% if show_order_details %}
     <div class="order-details">
         <div><strong>Тип:</strong> {{ order.get_delivery_type_display }}</div>
         <div><strong>Оплата:</strong> {{ order.get_payment_method_display }}</div>
         {% if order.payment_method == 'split' %}
         <div><strong>Наличные:</strong> {{ order.cash_amount|floatformat:2 }} руб.</div>
         <div><strong>Карта:</strong> {{ order.card_amount|floatformat:2 }} руб.</div>
-        <div><strong>Безналичный:</strong> {{ order.noname_amount|floatformat:2 }} руб.</div>
+        <div><strong>Безналично:</strong> {{ order.noname_amount|floatformat:2 }} руб.</div>
         {% endif %}
         {% if order.ready_by %}
         <div><strong>Готов к:</strong> <span class="underlined_text">{{ order.ready_by|date:"d.m.Y H:i" }}</span></div>
@@ -172,36 +199,32 @@
         <div><strong>Доставка к:</strong> <span class="underlined_text">{{ order.delivery_by|date:"d.m.Y H:i" }}</span></div>
         {% endif %}
         {% if order.comment %}
-        <div><strong>Комментарий:</strong><span class="underlined_text">{{ order.comment }}</span></div>
+        <div><strong>Комментарий:</strong> <span class="underlined_text">{{ order.comment }}</span></div>
         {% endif %}
     </div>
-    {% else %}
-    <!-- Для чека "Только Фастфуд" показываем минимум -->
-    <div class="order-details">
-        <div><strong>Тип:</strong> {{ order.get_delivery_type_display }}</div>
-        <div><strong>Оплата:</strong> {{ order.get_payment_method_display }}</div>
-        {% if order.payment_method == 'split' %}
-        <div><strong>Наличные:</strong> {{ order.cash_amount|floatformat:2 }} руб.</div>
-        <div><strong>Карта:</strong> {{ order.card_amount|floatformat:2 }} руб.</div>
-        <div><strong>Безналичный:</strong> {{ order.noname_amount|floatformat:2 }} руб.</div>
-        {% endif %}
-        {% if order.ready_by %}
-        <div><strong>Готов к:</strong> {{ order.ready_by|date:"d.m.Y H:i" }}</div>
-        {% endif %}
-        {% if order.delivery_by and order.delivery_type == 'delivery' %}
-        <div><strong>Доставка к:</strong> {{ order.delivery_by|date:"d.m.Y H:i" }}</div>
-        {% endif %}
-        {% if order.comment %}
-        <div><strong>Комментарий:</strong><span class="underlined_text">{{ order.comment }}</span></div>
-        {% endif %}
-    </div>
-    {% endif %}
+
     {% if show_order_details %}
     <div class="totals">
-        {% if order.delivery_type == 'delivery' and order.delivery_cost > 0 %}
-        <div><strong>Стоимость доставки:</strong> {{ order.delivery_cost|floatformat:2 }} руб.</div>
+        <div class="total-row">
+            <span>Сумма</span>
+            <span>{{ subtotal_part|floatformat:2 }} руб.</span>
+        </div>
+        {% if discount_amount_part > 0 %}
+        <div class="total-row discount-info">
+            <span>Скидка</span>
+            <span>−{{ discount_amount_part|floatformat:2 }} руб.</span>
+        </div>
         {% endif %}
-        <div><strong>ИТОГО:</strong> {{ part_total|floatformat:2 }} руб.</div>
+        {% if order.delivery_type == 'delivery' and order.delivery_cost > 0 %}
+        <div class="total-row">
+            <span>Доставка</span>
+            <span>{{ order.delivery_cost|floatformat:2 }} руб.</span>
+        </div>
+        {% endif %}
+        <div class="total-row total-row--grand">
+            <span>ИТОГО</span>
+            <span>{{ part_total|floatformat:2 }} руб.</span>
+        </div>
     </div>
     {% endif %}
     {% else %}

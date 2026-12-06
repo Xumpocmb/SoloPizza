@@ -996,3 +996,123 @@ class OrderUnifiedLayoutTests(TestCase):
         self.assertContains(response, 'detail-form-actions')
         self.assertNotContains(response, 'class="summary-row"')
         self.assertNotContains(response, 'class="order-items"')
+
+
+class PrintCheckTests(TestCase):
+    """Внутренний чек для кухни и курьера: позиции, суммы и итоги."""
+
+    def setUp(self):
+        self.branch = CafeBranch.objects.create(
+            name="Центральный", address="ул. Ленина, 1", check_digit=7
+        )
+        self.staff = User.objects.create_user(
+            username="staff", password="Sup3r-secret", is_staff=True
+        )
+        self.size = PizzaSizes.objects.create(name="32")
+        self.pizza = Category.objects.create(name="Пицца", slug="pizza")
+        self.snacks = Category.objects.create(name="Закуски", slug="snacks", is_fastfood=True)
+        self.pizza_product = Product.objects.create(
+            name="Маргарита", slug="margarita", category=self.pizza
+        )
+        self.pizza_variant = ProductVariant.objects.create(
+            product=self.pizza_product, size=self.size, price=Decimal("10.00")
+        )
+        self.snack_product = Product.objects.create(
+            name="Дольки", slug="dolki", category=self.snacks
+        )
+        self.snack_variant = ProductVariant.objects.create(
+            product=self.snack_product, value="160", unit="g", price=Decimal("5.00")
+        )
+        self.order = Order.objects.create(
+            branch=self.branch,
+            customer_name="Иван",
+            phone_number="+375291112233",
+            delivery_type="delivery",
+            payment_method="cash",
+            address="ул. Пушкина, 10",
+        )
+        OrderItem.objects.create(
+            order=self.order, product=self.pizza_product,
+            variant=self.pizza_variant, quantity=2,
+        )
+        OrderItem.objects.create(
+            order=self.order, product=self.snack_product,
+            variant=self.snack_variant, quantity=1,
+        )
+        self.order.refresh_from_db()
+
+    def test_full_check_shows_items_and_totals(self):
+        self.client.force_login(self.staff)
+
+        response = self.client.get(
+            reverse("app_order:print_non_fastfood_check", args=[self.order.id])
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Маргарита")
+        self.assertContains(response, "Размер:</strong> 32")
+        self.assertContains(response, "160 гр")
+        self.assertContains(response, "Дольки")
+        # Сумма позиции — итог строки с учётом количества.
+        self.assertContains(response, 'class="item-total">20,00<')
+        self.assertContains(response, 'class="item-total">5,00<')
+        self.assertContains(response, "Сумма")
+        self.assertContains(response, "25,00 руб.")
+        self.assertContains(response, "ИТОГО")
+        self.assertContains(response, "ул. Пушкина, 10")
+
+    def test_full_check_shows_discount_and_delivery(self):
+        self.pizza.applies_pizza_discounts = True
+        self.pizza.save(update_fields=["applies_pizza_discounts"])
+        order = Order.objects.create(
+            branch=self.branch,
+            customer_name="Пётр",
+            phone_number="+375291110000",
+            delivery_type="delivery",
+            payment_method="cash",
+            is_partner=True,
+            partner_discount_percent=10,
+        )
+        OrderItem.objects.create(
+            order=order, product=self.pizza_product,
+            variant=self.pizza_variant, quantity=2,
+        )
+        order.refresh_from_db()
+        self.client.force_login(self.staff)
+
+        response = self.client.get(
+            reverse("app_order:print_non_fastfood_check", args=[order.id])
+        )
+
+        # 20 руб. минус 10% = 18 руб., доставка 3 руб., итого 21 руб.
+        self.assertContains(response, "Скидка")
+        self.assertContains(response, "−2,00 руб.")
+        self.assertContains(response, "Доставка")
+        self.assertContains(response, "3,00 руб.")
+        self.assertContains(response, "21,00 руб.")
+
+    def test_fastfood_check_prints_only_fastfood_without_money(self):
+        self.client.force_login(self.staff)
+
+        response = self.client.get(
+            reverse("app_order:print_fastfood_check", args=[self.order.id])
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Дольки")
+        self.assertNotContains(response, "Маргарита")
+        self.assertNotContains(response, "Иван")
+        self.assertNotContains(response, "ИТОГО")
+        self.assertNotContains(response, "Сумма")
+        self.assertNotContains(response, 'class="item-total">')
+
+    def test_non_staff_is_redirected(self):
+        user = User.objects.create_user(username="client", password="Sup3r-secret")
+        self.client.force_login(user)
+
+        response = self.client.get(
+            reverse("app_order:print_non_fastfood_check", args=[self.order.id])
+        )
+
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response["Location"], reverse("app_order:order_list"))

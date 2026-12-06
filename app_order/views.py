@@ -22,7 +22,6 @@ from app_order import statistics
 from app_order.dashboard import build_dashboard, resolve_period
 from app_order.models import OrderItem, Order, suspended_order_totals
 from app_home.models import SiteSettings
-from decimal import Decimal, ROUND_HALF_UP
 from django.conf import settings
 import requests
 import os
@@ -464,6 +463,44 @@ def update_order_branch(request, order_id):
     return redirect(request.META.get("HTTP_REFERER", "app_order:order_list"))
 
 
+def _print_check_context(order, items, *, check_title, show_order_details):
+    """Общий контекст внутреннего чека: позиции, скидка по позициям и итог.
+
+    Доставка добавляется к итогу только в полном чеке: чек «только фастфуд»
+    печатается для кухни, без денежной части заказа.
+    """
+    subtotal = Decimal("0.00")
+    discount = Decimal("0.00")
+    items_data = []
+
+    for item in items:
+        calculation = item.calculate_item_total()
+        items_data.append(
+            {
+                "item": item,
+                "calculation": calculation,
+                "final_line_total": calculation["final_total"],
+            }
+        )
+        subtotal += calculation["original_total"]
+        discount += calculation["discount_amount"]
+
+    part_total = subtotal - discount
+    if show_order_details and order.delivery_type == "delivery" and order.delivery_cost > 0:
+        part_total += order.delivery_cost
+
+    return {
+        "order": order,
+        "items_data": items_data,
+        "subtotal_part": subtotal.quantize(Decimal("0.01")),
+        "discount_amount_part": discount.quantize(Decimal("0.01")),
+        "part_total": part_total.quantize(Decimal("0.01")),
+        "check_title": check_title,
+        "show_order_details": show_order_details,
+        "branch": order.branch,
+    }
+
+
 @login_required
 def print_check_non_fastfood(request, order_id):
     """
@@ -474,47 +511,20 @@ def print_check_non_fastfood(request, order_id):
     if not (request.user.is_staff or request.user.is_superuser):
         return redirect("app_order:order_list")
 
-    order = get_object_or_404(Order, id=order_id)
+    order = get_object_or_404(
+        Order.objects.select_related("branch").prefetch_related("branch__branch_phones"),
+        id=order_id,
+    )
 
     # Получаем все позиции заказа
     items = order.items.all().select_related("product__category", "variant__size", "board1__board", "board2__board", "sauce").prefetch_related("addons__addon")
 
-    # Пересчитываем итоги только для этой части
-    subtotal_part = Decimal("0.00")
-    discount_amount_part = Decimal("0.00")
-    items_data = []
-
-    for item in items:
-        calc = item.calculate_item_total()
-        # Цена за единицу без добавок (для отображения)
-        base_item_price = (calc["final_total"] - (calc.get("additions_total", Decimal("0.00")))) / item.quantity if item.quantity > 0 else Decimal("0.00")
-        # Округляем до 2 знаков
-        base_item_price = base_item_price.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
-
-        # Создаем полное описание с информацией о цене и количестве
-        full_description = item.get_full_description(include_price_info=True, base_unit_price=base_item_price, final_line_total=calc["final_total"])
-
-        items_data.append({"item": item, "calculation": calc, "base_unit_price": base_item_price, "final_line_total": calc["final_total"], "full_description": full_description})
-        subtotal_part += calc["original_total"]
-        discount_amount_part += calc["discount_amount"]
-
-    # Итог для этой части
-    part_total = subtotal_part - discount_amount_part
-
-    # Если это заказ с доставкой и стоимость доставки больше 0, добавляем её к итогу
-    if order.delivery_type == "delivery" and order.delivery_cost > 0:
-        part_total += order.delivery_cost
-
-    context = {
-        "order": order,
-        "items_data": items_data,
-        "subtotal_part": subtotal_part.quantize(Decimal("0.01")),
-        "discount_amount_part": discount_amount_part.quantize(Decimal("0.01")),
-        "part_total": part_total.quantize(Decimal("0.01")),  # Итог только для этой части
-        "check_title": "ЧЕК (Все товары)",
-        "show_order_details": True,  # Флаг для отображения деталей заказа
-        "branch": order.branch,  # Передаем филиал для доступа к настройкам печати
-    }
+    context = _print_check_context(
+        order,
+        items,
+        check_title="ЧЕК (Все товары)",
+        show_order_details=True,
+    )
     return render(request, "app_order/print_check.html", context)
 
 
@@ -570,7 +580,10 @@ def print_check_fastfood_only(request, order_id):
     if not (request.user.is_staff or request.user.is_superuser):
         return redirect("app_order:order_list")
 
-    order = get_object_or_404(Order, id=order_id)
+    order = get_object_or_404(
+        Order.objects.select_related("branch").prefetch_related("branch__branch_phones"),
+        id=order_id,
+    )
 
     # Получаем позиции фастфуда по опции категории
     items = (
@@ -579,38 +592,12 @@ def print_check_fastfood_only(request, order_id):
         .prefetch_related("addons__addon")
     )
 
-    # Пересчитываем итоги только для этой части
-    subtotal_part = Decimal("0.00")
-    discount_amount_part = Decimal("0.00")
-    items_data = []
-
-    for item in items:
-        calc = item.calculate_item_total()
-        # Цена за единицу без добавок (для отображения)
-        base_item_price = (calc["final_total"] - (calc.get("additions_total", Decimal("0.00")))) / item.quantity if item.quantity > 0 else Decimal("0.00")
-        # Округляем до 2 знаков
-        base_item_price = base_item_price.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
-
-        # Создаем полное описание с информацией о цене и количестве
-        full_description = item.get_full_description(include_price_info=True, base_unit_price=base_item_price, final_line_total=calc["final_total"])
-
-        items_data.append({"item": item, "calculation": calc, "base_unit_price": base_item_price, "final_line_total": calc["final_total"], "full_description": full_description})
-        subtotal_part += calc["original_total"]
-        discount_amount_part += calc["discount_amount"]
-
-    # Итог для этой части
-    part_total = subtotal_part - discount_amount_part
-
-    context = {
-        "order": order,  # Передаем для потенциального доступа к ID или дате
-        "items_data": items_data,
-        "subtotal_part": subtotal_part.quantize(Decimal("0.01")),
-        "discount_amount_part": discount_amount_part.quantize(Decimal("0.01")),
-        "part_total": part_total.quantize(Decimal("0.01")),  # Итог только для этой части
-        "check_title": "ЧЕК (Только Фастфуд)",
-        "show_order_details": False,  # Флаг для НЕ отображения деталей заказа
-        "branch": order.branch,  # Передаем филиал для доступа к настройкам печати
-    }
+    context = _print_check_context(
+        order,
+        items,
+        check_title="ЧЕК (Только Фастфуд)",
+        show_order_details=False,
+    )
     return render(request, "app_order/print_check.html", context)
 
 
