@@ -21,6 +21,7 @@ from app_order.forms import CheckoutForm, OrderEditForm
 from app_order import statistics
 from app_order.dashboard import build_dashboard, resolve_period
 from app_order.models import OrderItem, Order, suspended_order_totals
+from app_order.pricing import discount_breakdown
 from app_home.models import SiteSettings
 from django.conf import settings
 import requests
@@ -244,6 +245,9 @@ def order_detail(request, order_id):
             "is_editable": is_editable,
             "breadcrumbs": breadcrumbs,
             "selected_branch": order.branch,  # Добавляем филиал в контекст
+            "discount_breakdown": discount_breakdown(
+                [calculation for _, calculation in totals["items"]]
+            ),
         },
     )
 
@@ -472,9 +476,11 @@ def _print_check_context(order, items, *, check_title, show_order_details):
     subtotal = Decimal("0.00")
     discount = Decimal("0.00")
     items_data = []
+    calculations = []
 
     for item in items:
         calculation = item.calculate_item_total()
+        calculations.append(calculation)
         quantity = item.quantity
         items_data.append(
             {
@@ -502,6 +508,7 @@ def _print_check_context(order, items, *, check_title, show_order_details):
         "items_data": items_data,
         "subtotal_part": subtotal.quantize(Decimal("0.01")),
         "discount_amount_part": discount.quantize(Decimal("0.01")),
+        "discount_breakdown": discount_breakdown(calculations),
         "part_total": part_total.quantize(Decimal("0.01")),
         "check_title": check_title,
         "show_order_details": show_order_details,

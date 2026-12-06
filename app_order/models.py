@@ -87,15 +87,11 @@ class OrderManager(models.Manager):
             "discount_amount": Decimal("0.00"),
             "delivery_cost": self._calculate_delivery_cost(order, item_calculations),
             "items": item_calculations,
-            "pickup_discount_applied": False,
         }
 
         for _, calculation in item_calculations:
             totals["subtotal"] += calculation["original_total"]
             totals["discount_amount"] += calculation["discount_amount"]
-
-            if calculation["is_pickup_discount"]:
-                totals["pickup_discount_applied"] = True
 
         totals["total_price"] = totals["subtotal"] - totals["discount_amount"] + totals["delivery_cost"]
 
@@ -321,14 +317,6 @@ class Order(models.Model):
     def update_order_items(self):
         """Вызывается после изменения состава заказа"""
         self.recalculate_totals()
-
-    @property
-    def has_pickup_discount(self):
-        """Проверяет, применена ли скидка на самовывоз"""
-        if not hasattr(self, "_pickup_discount"):
-            self._pickup_discount = Order.objects.get_order_totals(self)["pickup_discount_applied"]
-        return self._pickup_discount
-
 
 class OrderItem(models.Model):
     order = models.ForeignKey(Order, on_delete=models.CASCADE, related_name="items", verbose_name="Заказ")

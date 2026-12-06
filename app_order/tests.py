@@ -10,7 +10,7 @@ from django.test import Client, TestCase, SimpleTestCase
 from django.urls import reverse
 from django.utils import timezone
 
-from app_home.models import CafeBranch, SiteSettings, WorkingHours
+from app_home.models import CafeBranch, Discount, SiteSettings, WorkingHours
 from app_order.dashboard import build_dashboard
 from app_catalog.models import (
     AddonParams,
@@ -26,7 +26,7 @@ from app_catalog.models import (
 from app_order import statistics
 from app_order.models import DailyOrderNumber, Order, OrderItem
 from app_order.forms import CheckoutForm, OrderEditForm
-from app_order.pricing import calculate_line_total, line_totals
+from app_order.pricing import calculate_line_total, discount_breakdown, line_totals
 
 
 class DailyNumberingTests(TestCase):
@@ -252,6 +252,58 @@ class LineTotalsTests(SimpleTestCase):
         self.assertTrue(calculation["is_weekly_pizza"])
         self.assertTrue(calculation["is_pickup_discount"])
         self.assertFalse(calculation["is_partner_discount"])
+
+
+class DiscountBreakdownTests(SimpleTestCase):
+    """Скидки заказа группируются по причинам: в одном заказе их может быть несколько."""
+
+    @staticmethod
+    def calculation(amount, percent, **flags):
+        return {
+            "discount_amount": Decimal(amount),
+            "discount_percent": Decimal(percent),
+            "is_partner_discount": flags.get("partner", False),
+            "is_weekly_pizza": flags.get("weekly", False),
+            "is_pickup_discount": flags.get("pickup", False),
+        }
+
+    def test_weekly_wins_over_pickup_for_same_item(self):
+        rows = discount_breakdown([
+            self.calculation("2.00", "20", weekly=True, pickup=True),
+        ])
+
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["kind"], "weekly")
+        self.assertEqual(rows[0]["percent"], Decimal("20"))
+        self.assertEqual(rows[0]["amount"], Decimal("2.00"))
+
+    def test_mixed_reasons_are_summed_separately(self):
+        rows = discount_breakdown([
+            self.calculation("2.00", "20", weekly=True, pickup=True),
+            self.calculation("1.00", "10", pickup=True),
+            self.calculation("1.50", "10", pickup=True),
+        ])
+
+        self.assertEqual(
+            rows,
+            [
+                {"kind": "weekly", "percent": Decimal("20"), "amount": Decimal("2.00")},
+                {"kind": "pickup", "percent": Decimal("10"), "amount": Decimal("2.50")},
+            ],
+        )
+
+    def test_partner_discount_has_priority(self):
+        rows = discount_breakdown([
+            self.calculation("3.00", "15", partner=True, weekly=True, pickup=True),
+        ])
+
+        self.assertEqual([row["kind"] for row in rows], ["partner"])
+
+    def test_zero_discounts_are_skipped(self):
+        self.assertEqual(
+            discount_breakdown([self.calculation("0.00", "0")]),
+            [],
+        )
 
 
 class OrderFormValidationTests(TestCase):
@@ -1007,6 +1059,48 @@ class OrderUnifiedLayoutTests(TestCase):
         self.assertNotContains(response, 'class="summary-row"')
         self.assertNotContains(response, 'class="order-items"')
 
+    def test_order_detail_shows_actual_discount_reasons(self):
+        Discount.objects.create(name="Самовывоз", slug="pickup", percent=7)
+        size = PizzaSizes.objects.create(name="32")
+        category = Category.objects.create(
+            name="Пицца со скидками", slug="pizza-discounts", applies_pizza_discounts=True
+        )
+        category.branch.add(self.branch)
+        weekly_product = Product.objects.create(
+            name="Пицца недели", slug="weekly-detail", category=category,
+            is_weekly_special=True,
+        )
+        weekly_variant = ProductVariant.objects.create(
+            product=weekly_product, size=size, price=Decimal("10.00")
+        )
+        regular_product = Product.objects.create(
+            name="Обычная", slug="regular-detail", category=category
+        )
+        regular_variant = ProductVariant.objects.create(
+            product=regular_product, size=size, price=Decimal("10.00")
+        )
+        order = Order.objects.create(
+            branch=self.branch,
+            customer_name="Анна",
+            phone_number="+375291110001",
+            delivery_type="pickup",
+            payment_method="cash",
+        )
+        OrderItem.objects.create(
+            order=order, product=weekly_product, variant=weekly_variant, quantity=1
+        )
+        OrderItem.objects.create(
+            order=order, product=regular_product, variant=regular_variant, quantity=1
+        )
+
+        response = self.client.get(
+            reverse("app_order:order_detail", args=[order.id])
+        )
+
+        self.assertContains(response, "Пицца недели (20%) −2,00 руб.")
+        self.assertContains(response, "Самовывоз (7%) −0,70 руб.")
+        self.assertNotContains(response, "Самовывоз (10%)")
+
 
 class PrintCheckTests(TestCase):
     """Внутренний чек для кухни и курьера: позиции, суммы и итоги."""
@@ -1145,11 +1239,54 @@ class PrintCheckTests(TestCase):
         )
 
         # 20 руб. минус 10% = 18 руб., доставка 3 руб., итого 21 руб.
-        self.assertContains(response, "Скидка")
+        self.assertContains(response, "Партнерская (10%)")
         self.assertContains(response, "−2,00 руб.")
         self.assertContains(response, "Доставка")
         self.assertContains(response, "3,00 руб.")
         self.assertContains(response, "21,00 руб.")
+
+    def test_check_shows_each_discount_reason(self):
+        Discount.objects.create(name="Самовывоз", slug="pickup", percent=7)
+        self.pizza.applies_pizza_discounts = True
+        self.pizza.save(update_fields=["applies_pizza_discounts"])
+        weekly_product = Product.objects.create(
+            name="Пицца недели", slug="weekly", category=self.pizza,
+            is_weekly_special=True,
+        )
+        weekly_variant = ProductVariant.objects.create(
+            product=weekly_product, size=self.size, price=Decimal("10.00")
+        )
+        regular_product = Product.objects.create(
+            name="Обычная", slug="regular", category=self.pizza
+        )
+        regular_variant = ProductVariant.objects.create(
+            product=regular_product, size=self.size, price=Decimal("10.00")
+        )
+        order = Order.objects.create(
+            branch=self.branch,
+            customer_name="Анна",
+            phone_number="+375291110001",
+            delivery_type="pickup",
+            payment_method="cash",
+        )
+        OrderItem.objects.create(
+            order=order, product=weekly_product, variant=weekly_variant, quantity=1
+        )
+        OrderItem.objects.create(
+            order=order, product=regular_product, variant=regular_variant, quantity=1
+        )
+        self.client.force_login(self.staff)
+
+        response = self.client.get(
+            reverse("app_order:print_non_fastfood_check", args=[order.id])
+        )
+
+        # Пицца недели — 20%, обычная пицца при самовывозе — 7% из настроек.
+        self.assertContains(response, "Пицца недели (20%)")
+        self.assertContains(response, "−2,00 руб.")
+        self.assertContains(response, "Самовывоз (7%)")
+        self.assertContains(response, "−0,70 руб.")
+        self.assertContains(response, "17,30 руб.")
 
     def test_fastfood_check_prints_only_fastfood_without_money(self):
         self.client.force_login(self.staff)

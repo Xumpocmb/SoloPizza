@@ -369,11 +369,11 @@
                         <span class="detail-total__value">-{{ order.discount_amount|floatformat:2 }} руб.</span>
                     </div>
 
-                    {% if order.is_partner %}
-                        <div class="detail-total__note">{% blocktrans with percent=order.partner_discount_percent %}Партнерская ({{ percent }}%){% endblocktrans %}</div>
-                    {% elif order.has_pickup_discount %}
-                        <div class="detail-total__note">{% trans "Самовывоз (10%)" %}</div>
-                    {% endif %}
+                    {% for discount in discount_breakdown %}
+                        <div class="detail-total__note">
+                            {% if discount.kind == 'partner' %}{% trans "Партнерская" %}{% elif discount.kind == 'weekly' %}{% trans "Пицца недели" %}{% elif discount.kind == 'pickup' %}{% trans "Самовывоз" %}{% else %}{% trans "Скидка" %}{% endif %} ({{ discount.percent|floatformat }}%) −{{ discount.amount|floatformat:2 }} руб.
+                        </div>
+                    {% endfor %}
                 {% endif %}
 
                 {% if order.delivery_cost > 0 %}

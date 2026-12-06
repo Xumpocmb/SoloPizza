@@ -198,12 +198,12 @@
             <span>Сумма</span>
             <span>{{ subtotal_part|floatformat:2 }} руб.</span>
         </div>
-        {% if discount_amount_part > 0 %}
+        {% for discount in discount_breakdown %}
         <div class="total-row discount-info">
-            <span>Скидка</span>
-            <span>−{{ discount_amount_part|floatformat:2 }} руб.</span>
+            <span>{% if discount.kind == 'partner' %}Партнерская{% elif discount.kind == 'weekly' %}Пицца недели{% elif discount.kind == 'pickup' %}Самовывоз{% else %}Скидка{% endif %} ({{ discount.percent|floatformat }}%)</span>
+            <span>−{{ discount.amount|floatformat:2 }} руб.</span>
         </div>
-        {% endif %}
+        {% endfor %}
         {% if order.delivery_type == 'delivery' and order.delivery_cost > 0 %}
         <div class="total-row">
             <span>Доставка</span>

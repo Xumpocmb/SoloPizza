@@ -11,6 +11,11 @@ WEEKLY_PIZZA_SLUG = "weekly-pizza"
 WEEKLY_PIZZA_NAME = "Пицца недели"
 WEEKLY_PIZZA_DEFAULT_PERCENT = 20
 
+DISCOUNT_KIND_PARTNER = "partner"
+DISCOUNT_KIND_WEEKLY = "weekly"
+DISCOUNT_KIND_PICKUP = "pickup"
+DISCOUNT_KIND_OTHER = "other"
+
 
 def weekly_pizza_percent(percent_lookup):
     """Процент скидки «Пицца недели» из базы: по слагу, затем по названию, иначе 20 по умолчанию."""
@@ -108,3 +113,46 @@ def line_totals(*, base_price, quantity, additions_price, discount_percent,
         "is_pickup_discount": is_pickup_discount,
         "is_partner_discount": is_partner_discount,
     }
+
+
+def discount_breakdown(calculations):
+    """Скидки заказа по причинам: партнёр, пицца недели, самовывоз.
+
+    В одном заказе причины могут сочетаться: например, пицца недели со скидкой
+    20% и обычная пицца со скидкой на самовывоз 10%. Поэтому суммы группируются
+    по причине и проценту, а не берётся одна причина на весь заказ.
+    """
+    priority = {
+        DISCOUNT_KIND_PARTNER: 0,
+        DISCOUNT_KIND_WEEKLY: 1,
+        DISCOUNT_KIND_PICKUP: 2,
+        DISCOUNT_KIND_OTHER: 3,
+    }
+    rows = {}
+
+    for calculation in calculations:
+        amount = calculation.get("discount_amount", Decimal("0.00"))
+        if amount <= 0:
+            continue
+
+        # Пицца недели при самовывозе получает оба флага, но процент действует
+        # недельный — поэтому он проверяется раньше самовывоза.
+        if calculation.get("is_partner_discount"):
+            kind = DISCOUNT_KIND_PARTNER
+        elif calculation.get("is_weekly_pizza"):
+            kind = DISCOUNT_KIND_WEEKLY
+        elif calculation.get("is_pickup_discount"):
+            kind = DISCOUNT_KIND_PICKUP
+        else:
+            kind = DISCOUNT_KIND_OTHER
+
+        percent = calculation.get("discount_percent", Decimal("0"))
+        key = (kind, percent)
+        rows[key] = rows.get(key, Decimal("0.00")) + amount
+
+    return [
+        {"kind": kind, "percent": percent, "amount": amount.quantize(Decimal(".01"))}
+        for (kind, percent), amount in sorted(
+            rows.items(), key=lambda row: (priority[row[0][0]], -row[0][1])
+        )
+    ]
