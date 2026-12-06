@@ -512,7 +512,7 @@ def print_check_non_fastfood(request, order_id):
         return redirect("app_order:order_list")
 
     order = get_object_or_404(
-        Order.objects.select_related("branch").prefetch_related("branch__branch_phones"),
+        Order.objects.select_related("branch"),
         id=order_id,
     )
 
@@ -581,7 +581,7 @@ def print_check_fastfood_only(request, order_id):
         return redirect("app_order:order_list")
 
     order = get_object_or_404(
-        Order.objects.select_related("branch").prefetch_related("branch__branch_phones"),
+        Order.objects.select_related("branch"),
         id=order_id,
     )
 

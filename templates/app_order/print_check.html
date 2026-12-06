@@ -25,20 +25,6 @@
             line-height: 1.25;
         }
 
-        .check-shop {
-            margin-bottom: 6px;
-            text-align: center;
-        }
-
-        .check-shop__name {
-            font-size: 1.3em;
-            font-weight: 700;
-        }
-
-        .check-shop__line {
-            font-size: 0.95em;
-        }
-
         .order-details > div {
             margin: 1px 0;
         }
@@ -130,18 +116,6 @@
     </style>
 </head>
 <body class="s-print">
-
-    {% if branch %}
-    <div class="check-shop">
-        <div class="check-shop__name">{{ branch.name }}</div>
-        {% if show_order_details and branch.address %}
-        <div class="check-shop__line">{{ branch.address }}</div>
-        {% endif %}
-        {% if show_order_details and branch.first_phone %}
-        <div class="check-shop__line">{{ branch.first_phone.dial }}</div>
-        {% endif %}
-    </div>
-    {% endif %}
 
     <div class="order-details">
         <div><strong>Заказ #:</strong> {{ order.print_number }}</div>
