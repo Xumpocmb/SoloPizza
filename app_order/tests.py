@@ -12,7 +12,17 @@ from django.utils import timezone
 
 from app_home.models import CafeBranch, SiteSettings, WorkingHours
 from app_order.dashboard import build_dashboard
-from app_catalog.models import Category, PizzaSizes, PizzaSauce, Product, ProductVariant
+from app_catalog.models import (
+    AddonParams,
+    BoardParams,
+    Category,
+    PizzaAddon,
+    PizzaBoard,
+    PizzaSizes,
+    PizzaSauce,
+    Product,
+    ProductVariant,
+)
 from app_order import statistics
 from app_order.models import DailyOrderNumber, Order, OrderItem
 from app_order.forms import CheckoutForm, OrderEditForm
@@ -1060,6 +1070,56 @@ class PrintCheckTests(TestCase):
         self.assertContains(response, "25,00 руб.")
         self.assertContains(response, "ИТОГО")
         self.assertContains(response, "ул. Пушкина, 10")
+
+    def test_full_check_shows_board_and_addon_prices(self):
+        board = PizzaBoard.objects.create(name="Сырный")
+        board_params = BoardParams.objects.create(
+            board=board, size=self.size, price=Decimal("3.00")
+        )
+        addon = PizzaAddon.objects.create(name="Бекон")
+        addon_params = AddonParams.objects.create(
+            addon=addon, size=self.size, price=Decimal("1.50")
+        )
+        item = OrderItem.objects.create(
+            order=self.order,
+            product=self.pizza_product,
+            variant=self.pizza_variant,
+            quantity=2,
+            board1=board_params,
+        )
+        item.addons.set([addon_params])
+        self.client.force_login(self.staff)
+
+        response = self.client.get(
+            reverse("app_order:print_non_fastfood_check", args=[self.order.id])
+        )
+
+        # Цены дополнений печатаются за всю позицию: 3,00 × 2 и 1,50 × 2.
+        self.assertContains(response, "Сырный (+6,00 руб.)")
+        self.assertContains(response, "Бекон (+3,00 руб.)")
+
+    def test_fastfood_check_keeps_addition_names_without_prices(self):
+        board = PizzaBoard.objects.create(name="Сырный")
+        board_params = BoardParams.objects.create(
+            board=board, size=self.size, price=Decimal("3.00")
+        )
+        addon = PizzaAddon.objects.create(name="Бекон")
+        addon_params = AddonParams.objects.create(
+            addon=addon, size=self.size, price=Decimal("1.50")
+        )
+        item = self.order.items.get(product=self.snack_product)
+        item.board1 = board_params
+        item.save(update_fields=["board1"])
+        item.addons.set([addon_params])
+        self.client.force_login(self.staff)
+
+        response = self.client.get(
+            reverse("app_order:print_fastfood_check", args=[self.order.id])
+        )
+
+        self.assertContains(response, "Сырный")
+        self.assertContains(response, "Бекон")
+        self.assertNotContains(response, "руб.")
 
     def test_full_check_shows_discount_and_delivery(self):
         self.pizza.applies_pizza_discounts = True

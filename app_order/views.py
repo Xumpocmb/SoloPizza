@@ -475,11 +475,19 @@ def _print_check_context(order, items, *, check_title, show_order_details):
 
     for item in items:
         calculation = item.calculate_item_total()
+        quantity = item.quantity
         items_data.append(
             {
                 "item": item,
                 "calculation": calculation,
                 "final_line_total": calculation["final_total"],
+                # Стоимость дополнений за всю позицию, чтобы строки сходились с итогом.
+                "board1_total": (item.board1.price * quantity) if item.board1_id else None,
+                "board2_total": (item.board2.price * quantity) if item.board2_id else None,
+                "addon_rows": [
+                    {"name": addon.addon.name, "total": addon.price * quantity}
+                    for addon in item.addons.all()
+                ],
             }
         )
         subtotal += calculation["original_total"]

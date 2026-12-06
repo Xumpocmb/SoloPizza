@@ -152,14 +152,14 @@
                     <div class="item-meta__params">
                         {% if data.item.variant.size %}<p class="item-param"><strong>Размер:</strong> {{ data.item.variant.size.name }}</p>{% endif %}
                         {% if data.item.variant.value %}<p class="item-param">{{ data.item.variant.value }} {{ data.item.variant.get_unit_display }}</p>{% endif %}
-                        {% if data.item.board1 %}<p class="item-param"><strong>Борт 1:</strong> {{ data.item.board1.board.name }}</p>{% endif %}
-                        {% if data.item.board2 %}<p class="item-param"><strong>Борт 2:</strong> {{ data.item.board2.board.name }}</p>{% endif %}
+                        {% if data.item.board1 %}<p class="item-param"><strong>Борт 1:</strong> {{ data.item.board1.board.name }}{% if show_order_details %} (+{{ data.board1_total|floatformat:2 }} руб.){% endif %}</p>{% endif %}
+                        {% if data.item.board2 %}<p class="item-param"><strong>Борт 2:</strong> {{ data.item.board2.board.name }}{% if show_order_details %} (+{{ data.board2_total|floatformat:2 }} руб.){% endif %}</p>{% endif %}
                         {% if data.item.sauce %}<p class="item-param"><strong>Соус:</strong> {{ data.item.sauce.name }}</p>{% endif %}
                         {% if data.item.drink %}<p class="item-param"><strong>Напиток:</strong> {{ data.item.drink }}</p>{% endif %}
-                        {% if data.item.addons.exists %}
+                        {% if data.addon_rows %}
                         <p class="item-param"><strong>Добавки:</strong>
-                        {% for addon in data.item.addons.all %}
-                            {{ addon.addon.name }}{% if not forloop.last %}, {% endif %}
+                        {% for addon in data.addon_rows %}
+                            {{ addon.name }}{% if show_order_details %} (+{{ addon.total|floatformat:2 }} руб.){% endif %}{% if not forloop.last %}, {% endif %}
                         {% endfor %}
                         </p>
                         {% endif %}
