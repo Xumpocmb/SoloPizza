@@ -76,6 +76,12 @@ class OrderAdmin(admin.ModelAdmin):
     ]
     inlines = [OrderItemInline]
 
+    def get_search_results(self, request, queryset, search_term):
+        # Поиск по ID заказа: числовой запрос ищет точно по первичному ключу.
+        if search_term and search_term.isdigit():
+            return queryset.filter(id=int(search_term)), False
+        return super().get_search_results(request, queryset, search_term)
+
     def order_number(self, obj):
         return obj.print_number
 
