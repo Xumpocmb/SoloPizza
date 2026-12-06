@@ -16,6 +16,20 @@ from app_home.models import CafeBranch, Discount
 from app_order.pricing import calculate_line_total
 
 
+def initial_payment_status(user):
+    """Начальный статус оплаты нового заказа.
+
+    Оплаченным по умолчанию считается только заказ суперпользователя в режиме
+    разработки (DEBUG=True). На проде и для сотрудников заказ создаётся неоплаченным.
+    """
+    return bool(
+        settings.DEBUG
+        and user is not None
+        and getattr(user, "is_authenticated", False)
+        and user.is_superuser
+    )
+
+
 class DiscountCache:
     """Кэш скидок на время одного пересчёта: иначе запрос на скидку уходит на каждую позицию."""
 

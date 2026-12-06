@@ -20,7 +20,7 @@ from app_home.working_hours import is_order_time_allowed, order_time_restriction
 from app_order.forms import CheckoutForm, OrderEditForm
 from app_order import statistics
 from app_order.dashboard import build_dashboard, resolve_period
-from app_order.models import OrderItem, Order, suspended_order_totals
+from app_order.models import OrderItem, Order, initial_payment_status, suspended_order_totals
 from app_order.pricing import discount_breakdown
 from app_home.models import SiteSettings
 from django.conf import settings
@@ -91,13 +91,10 @@ def checkout(request):
             order.user = request.user if request.user.is_authenticated else None
             order.guest_token = guest_token
 
-            # Default payment status to False for all orders
-            order.payment_status = False
+            # По умолчанию заказ неоплачен; оплаченным его создаёт только
+            # суперпользователь в режиме разработки (DEBUG=True).
+            order.payment_status = initial_payment_status(request.user)
             order.status = "new"  # Ensure status is 'new' for all new orders
-
-            if request.user.is_authenticated:
-                # Only staff can create "paid" orders directly
-                order.payment_status = True if request.user.is_staff else False
 
             order.branch = selected_branch
             order.save()

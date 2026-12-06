@@ -2,7 +2,7 @@ from decimal import Decimal
 
 from django import forms
 from django.utils import timezone
-from app_order.models import Order
+from app_order.models import Order, initial_payment_status
 from app_home.models import Discount
 
 
@@ -105,7 +105,7 @@ class CheckoutForm(DeliveryValidationMixin, forms.ModelForm):
         if session_key:
             order.session_key = session_key
         if user:
-            order.payment_status = True if user.is_staff else False
+            order.payment_status = initial_payment_status(user)
             order.status = "new"
         
         # Автозаполнение поля delivery_by на основе ready_by

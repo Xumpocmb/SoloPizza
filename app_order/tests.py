@@ -6,7 +6,7 @@ from unittest.mock import patch
 
 from django.contrib.auth.models import Group, User
 from django.db import IntegrityError, transaction
-from django.test import Client, TestCase, SimpleTestCase
+from django.test import Client, TestCase, SimpleTestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
@@ -24,7 +24,7 @@ from app_catalog.models import (
     ProductVariant,
 )
 from app_order import statistics
-from app_order.models import DailyOrderNumber, Order, OrderItem
+from app_order.models import DailyOrderNumber, Order, OrderItem, initial_payment_status
 from app_order.forms import CheckoutForm, OrderEditForm
 from app_order.pricing import calculate_line_total, discount_breakdown, line_totals
 
@@ -514,6 +514,119 @@ class CheckoutWorkingHoursTests(TestCase):
 
         self.assertRedirects(response, reverse("app_cart:view_cart"))
         self.assertContains(response, "В настоящий момент оформление новых заказов недоступно")
+
+
+class InitialPaymentStatusTests(SimpleTestCase):
+    """Правило начального статуса оплаты: только суперпользователь + DEBUG."""
+
+    @override_settings(DEBUG=True)
+    def test_superuser_is_paid_in_debug(self):
+        user = User(is_superuser=True, is_staff=True)
+        self.assertTrue(initial_payment_status(user))
+
+    @override_settings(DEBUG=False)
+    def test_superuser_is_unpaid_outside_debug(self):
+        user = User(is_superuser=True, is_staff=True)
+        self.assertFalse(initial_payment_status(user))
+
+    @override_settings(DEBUG=True)
+    def test_staff_is_unpaid_in_debug(self):
+        user = User(is_staff=True)
+        self.assertFalse(initial_payment_status(user))
+
+    @override_settings(DEBUG=True)
+    def test_regular_user_is_unpaid(self):
+        self.assertFalse(initial_payment_status(User()))
+
+    @override_settings(DEBUG=True)
+    def test_guest_is_unpaid(self):
+        self.assertFalse(initial_payment_status(None))
+
+
+class CheckoutPaymentStatusTests(TestCase):
+    """Checkout проставляет начальный статус оплаты через initial_payment_status."""
+
+    THURSDAY = date(2026, 11, 5)
+
+    def setUp(self):
+        self.client = Client()
+        self.branch = CafeBranch.objects.create(name="Центральный", address="ул. Ленина, 1", check_digit=7)
+        self.category = Category.objects.create(name="Пицца", slug="pizza")
+        self.category.branch.add(self.branch)
+        self.size = PizzaSizes.objects.create(name="32")
+        self.product = Product.objects.create(name="Пепперони", slug="pepperoni", category=self.category)
+        self.variant = ProductVariant.objects.create(product=self.product, size=self.size, price=Decimal("25.00"))
+        WorkingHours.objects.create(
+            branch=self.branch,
+            day_of_week=self.THURSDAY.isoweekday(),
+            opening_time=time(11),
+            closing_time=time(23),
+        )
+
+        session = self.client.session
+        session["selected_branch_id"] = str(self.branch.id)
+        session["cart"] = {
+            f"{self.product.id}-{self.variant.id}": {
+                "product_id": self.product.id,
+                "variant_id": self.variant.id,
+                "quantity": 1,
+                "board1_id": None,
+                "board2_id": None,
+                "sauce_id": None,
+                "addons_ids": [],
+                "drink": None,
+            }
+        }
+        session.save()
+
+    def place_order(self, user=None):
+        if user is not None:
+            self.client.force_login(user)
+        data = {
+            "customer_name": "Иван",
+            "phone_number": "",
+            "delivery_type": "cafe",
+            "payment_method": "cash",
+            "consent": "on",
+        }
+        now = timezone.make_aware(datetime.combine(self.THURSDAY, time(12, 0)))
+        with patch("app_home.working_hours._now", return_value=now):
+            response = self.client.post(reverse("app_order:checkout"), data)
+        self.assertEqual(response.status_code, 302)
+        return Order.objects.latest("id")
+
+    def test_superuser_order_is_unpaid_on_prod(self):
+        admin = User.objects.create_superuser(username="admin", password="Sup3r-secret")
+        order = self.place_order(admin)
+
+        self.assertFalse(order.payment_status)
+        self.assertEqual(order.status, "new")
+
+    def test_staff_order_is_unpaid(self):
+        staff = User.objects.create_user(username="staff", password="Sup3r-secret", is_staff=True)
+        order = self.place_order(staff)
+
+        self.assertFalse(order.payment_status)
+
+    def test_regular_user_order_is_unpaid(self):
+        user = User.objects.create_user(username="user", password="Sup3r-secret")
+        order = self.place_order(user)
+
+        self.assertFalse(order.payment_status)
+
+    def test_guest_order_is_unpaid(self):
+        order = self.place_order()
+
+        self.assertFalse(order.payment_status)
+        self.assertIsNone(order.user)
+
+    def test_checkout_applies_paid_status_from_helper(self):
+        """Checkout не решает оплату сам — берёт значение из initial_payment_status."""
+        admin = User.objects.create_superuser(username="admin", password="Sup3r-secret")
+        with patch("app_order.views.initial_payment_status", return_value=True):
+            order = self.place_order(admin)
+
+        self.assertTrue(order.payment_status)
 
 
 class DashboardAccessTests(TestCase):
