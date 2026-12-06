@@ -54,7 +54,7 @@
             <ul>
                 {% for phone in selected_branch.branch_phones.all %}
                 <li>
-                    <div class="phone-text">{{ phone.phone }}</div>
+                    <a class="phone-text" href="tel:{{ phone.dial }}">{{ phone.phone }}</a>
                 </li>
                 {% empty %}
                 <li>
