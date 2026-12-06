@@ -517,22 +517,20 @@ class CheckoutWorkingHoursTests(TestCase):
 
 
 class InitialPaymentStatusTests(SimpleTestCase):
-    """Правило начального статуса оплаты: только суперпользователь + DEBUG."""
+    """Правило начального статуса оплаты: заказ сотрудника оплачен."""
 
     @override_settings(DEBUG=True)
-    def test_superuser_is_paid_in_debug(self):
-        user = User(is_superuser=True, is_staff=True)
-        self.assertTrue(initial_payment_status(user))
+    def test_staff_is_paid_in_debug(self):
+        self.assertTrue(initial_payment_status(User(is_staff=True)))
 
     @override_settings(DEBUG=False)
-    def test_superuser_is_unpaid_outside_debug(self):
-        user = User(is_superuser=True, is_staff=True)
-        self.assertFalse(initial_payment_status(user))
+    def test_staff_is_paid_on_prod(self):
+        self.assertTrue(initial_payment_status(User(is_staff=True)))
 
-    @override_settings(DEBUG=True)
-    def test_staff_is_unpaid_in_debug(self):
-        user = User(is_staff=True)
-        self.assertFalse(initial_payment_status(user))
+    @override_settings(DEBUG=False)
+    def test_superuser_is_paid_on_prod(self):
+        user = User(is_superuser=True, is_staff=True)
+        self.assertTrue(initial_payment_status(user))
 
     @override_settings(DEBUG=True)
     def test_regular_user_is_unpaid(self):
@@ -595,18 +593,18 @@ class CheckoutPaymentStatusTests(TestCase):
         self.assertEqual(response.status_code, 302)
         return Order.objects.latest("id")
 
-    def test_superuser_order_is_unpaid_on_prod(self):
+    def test_superuser_order_is_paid(self):
         admin = User.objects.create_superuser(username="admin", password="Sup3r-secret")
         order = self.place_order(admin)
 
-        self.assertFalse(order.payment_status)
+        self.assertTrue(order.payment_status)
         self.assertEqual(order.status, "new")
 
-    def test_staff_order_is_unpaid(self):
+    def test_staff_order_is_paid(self):
         staff = User.objects.create_user(username="staff", password="Sup3r-secret", is_staff=True)
         order = self.place_order(staff)
 
-        self.assertFalse(order.payment_status)
+        self.assertTrue(order.payment_status)
 
     def test_regular_user_order_is_unpaid(self):
         user = User.objects.create_user(username="user", password="Sup3r-secret")
@@ -620,13 +618,13 @@ class CheckoutPaymentStatusTests(TestCase):
         self.assertFalse(order.payment_status)
         self.assertIsNone(order.user)
 
-    def test_checkout_applies_paid_status_from_helper(self):
+    def test_checkout_applies_unpaid_status_from_helper(self):
         """Checkout не решает оплату сам — берёт значение из initial_payment_status."""
-        admin = User.objects.create_superuser(username="admin", password="Sup3r-secret")
-        with patch("app_order.views.initial_payment_status", return_value=True):
-            order = self.place_order(admin)
+        staff = User.objects.create_user(username="staff", password="Sup3r-secret", is_staff=True)
+        with patch("app_order.views.initial_payment_status", return_value=False):
+            order = self.place_order(staff)
 
-        self.assertTrue(order.payment_status)
+        self.assertFalse(order.payment_status)
 
 
 class DashboardAccessTests(TestCase):

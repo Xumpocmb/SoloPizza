@@ -3,7 +3,6 @@ from contextlib import contextmanager
 import threading
 from django.db import IntegrityError, models, transaction
 from django.db.models import F
-from django.conf import settings
 from django.utils import timezone
 from django.db.models.signals import post_save, post_delete, m2m_changed
 from django.dispatch import receiver
@@ -19,14 +18,12 @@ from app_order.pricing import calculate_line_total
 def initial_payment_status(user):
     """Начальный статус оплаты нового заказа.
 
-    Оплаченным по умолчанию считается только заказ суперпользователя в режиме
-    разработки (DEBUG=True). На проде и для сотрудников заказ создаётся неоплаченным.
+    Заказ сотрудника (is_staff) создаётся оплаченным, остальные — неоплаченными.
     """
     return bool(
-        settings.DEBUG
-        and user is not None
+        user is not None
         and getattr(user, "is_authenticated", False)
-        and user.is_superuser
+        and user.is_staff
     )
 
 

@@ -91,8 +91,7 @@ def checkout(request):
             order.user = request.user if request.user.is_authenticated else None
             order.guest_token = guest_token
 
-            # По умолчанию заказ неоплачен; оплаченным его создаёт только
-            # суперпользователь в режиме разработки (DEBUG=True).
+            # Заказ сотрудника создаётся оплаченным, остальные — неоплаченными.
             order.payment_status = initial_payment_status(request.user)
             order.status = "new"  # Ensure status is 'new' for all new orders
 
