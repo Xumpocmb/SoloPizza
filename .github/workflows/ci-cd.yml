@@ -33,10 +33,28 @@ jobs:
           --health-interval 10s
           --health-timeout 5s
           --health-retries 5
+      # Тесты и прод работают на PostgreSQL 14 (как на сервере)
+      postgres:
+        image: postgres:14
+        env:
+          POSTGRES_DB: solopizza
+          POSTGRES_USER: solopizza
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U solopizza"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
     env:
       SECRET_KEY: только-для-ci
       DEBUG: "True"
       REDIS_HOST: 127.0.0.1
+      DB_HOST: 127.0.0.1
+      DB_NAME: solopizza
+      DB_USER: solopizza
+      DB_PASSWORD: postgres
     steps:
       - uses: actions/checkout@v4
 
