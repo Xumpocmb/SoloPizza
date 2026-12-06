@@ -3308,7 +3308,7 @@ body.dark .snowflake,
 
 :where(.s-print) .items-container {
     width: 100%;
-    margin-bottom: 3mm;
+    margin-bottom: 0;
 }
 
 
@@ -3329,12 +3329,12 @@ body.dark .snowflake,
 
 :where(.s-print) .items-list {
     width: 100%;
-    border-top: 4px dotted #aaa;
+    border-top: 0;
 }
 
 
 :where(.s-print) .item-block {
-    border-bottom: 4px dotted #aaa;
+    border-bottom: 0;
 }
 
 
@@ -3353,7 +3353,7 @@ body.dark .snowflake,
 :where(.s-print) .totals {
     text-align: right;
     font-weight: 800; /* Экстра-жирный шрифт */
-    margin-top: 2mm;
+    margin-top: 0;
     font-size: 18px; /* Увеличен размер шрифта итогов */
 }
 
