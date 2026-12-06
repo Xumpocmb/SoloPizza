@@ -50,6 +50,7 @@ class OrderAdmin(admin.ModelAdmin):
     form = OrderAdminForm
     list_display = [
         'order_number',
+        'customer_name',
         'phone_number',
         'created_at'
     ]
@@ -96,6 +97,12 @@ class OrderAdmin(admin.ModelAdmin):
                 'comment',
                 'display_order_summary'
             )
+        }),
+        ('Предзаказ', {
+            'fields': (
+                ('ready_by', 'delivery_by'),
+            ),
+            'description': 'Готов к / Доставка к — оформление заказа заранее',
         }),
         ('Финансовая информация', {
             'fields': (
