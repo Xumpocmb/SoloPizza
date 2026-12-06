@@ -10715,6 +10715,11 @@ body.params-modal-active {
     white-space: nowrap;
 }
 
+.s-legal.s-order-list .order-card__date--preorder {
+    color: #d32f2f;
+    font-weight: 700;
+}
+
 .s-legal.s-order-list .order-status {
     display: inline-flex;
     align-items: center;

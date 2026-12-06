@@ -1107,6 +1107,24 @@ class OrderUnifiedLayoutTests(TestCase):
         self.assertContains(response, 'class="status-select status-new"')
         self.assertNotContains(response, 'class="table-header"')
 
+    def test_order_list_shows_preorders_scheduled_today(self):
+        created_at = timezone.make_aware(datetime.combine(timezone.localdate(), time(12, 0)))
+        preorder = Order.objects.create(
+            branch=self.branch,
+            customer_name="Иван",
+            phone_number="+375291112233",
+            delivery_type="delivery",
+            payment_method="cash",
+            ready_by=created_at,
+            delivery_by=created_at + timedelta(minutes=20),
+        )
+        Order.objects.filter(pk=preorder.pk).update(created_at=timezone.make_aware(datetime.combine(timezone.localdate() - timedelta(days=2), time(12, 0))))
+
+        response = self.client.get(reverse("app_order:order_list"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, f'class="order-card__date order-card__date--preorder"')
+
     def test_order_list_header_for_customers(self):
         self.client.logout()
         # logout() очищает сессию, а без выбранного филиала список берёт id=1 из настроек.

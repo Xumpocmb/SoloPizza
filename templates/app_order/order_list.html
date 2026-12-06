@@ -37,7 +37,7 @@
                     <div class="order-card__head">
                         <div class="order-card__id">
                             <h2 class="order-card__number">#{{ order.print_number }}</h2>
-                            <span class="order-card__date">{{ order.created_at|date:'d.m.Y H:i' }}</span>
+                            <span class="order-card__date{% if order.is_preorder_today %} order-card__date--preorder{% endif %}">{{ order.created_at|date:'d.m.Y H:i' }}</span>
                             {% if not request.user.is_staff %}
                                 <span class="order-status order-status--{{ order.status }}">{{ order.get_status_display }}</span>
                             {% endif %}

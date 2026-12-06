@@ -310,6 +310,18 @@ class Order(models.Model):
         """Проверяет, можно ли редактировать заказ"""
         return self.status in self.EDITABLE_STATUSES
 
+    @property
+    def is_preorder_today(self):
+        """Предзаказ на текущий день: «Готов к» / «Доставка к» приходятся на сегодня."""
+        today = timezone.localdate()
+        for moment in (self.ready_by, self.delivery_by):
+            if moment is None:
+                continue
+            local_moment = timezone.localtime(moment)
+            if local_moment.date() == today:
+                return True
+        return False
+
     def get_split_payment_total(self):
         """Возвращает общую сумму раздельной оплаты"""
         return self.cash_amount + self.card_amount + self.noname_amount

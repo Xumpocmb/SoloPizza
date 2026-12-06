@@ -304,8 +304,15 @@ def order_list(request):
     current_session_key = request.session.session_key
 
     if request.user.is_staff:
+        # Сегодняшние заказы плюс предзаказы, запланированные на сегодня (созданы раньше).
+        today = timezone.localdate()
         orders = (
-            Order.objects.filter(branch_id=selected_branch_id, created_at__date=timezone.localdate())
+            Order.objects.filter(branch_id=selected_branch_id)
+            .filter(
+                Q(created_at__date=timezone.localdate())
+                | Q(ready_by__date=timezone.localdate())
+                | Q(delivery_by__date=timezone.localdate())
+            )
             .select_related("branch")
             .order_by("-created_at")
         )
