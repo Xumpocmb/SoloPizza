@@ -26,13 +26,13 @@
         <strong>DEBUG INFO:</strong><br>
         Current Guest Token: {% if current_guest_token %}{{ current_guest_token }}{% else %}None{% endif %}<br>
         User Authenticated: {% if user.is_authenticated %}Yes{% else %}No{% endif %}<br>
-        Number of Orders Found: {{ page_obj.paginator.count }}
+        Number of Orders Found: {{ orders|length }}
     </div>
 
     <!-- Список заказов: карточки вместо таблицы -->
     <div class="legal-block orders-block">
         <div class="orders-list">
-            {% for order in page_obj %}
+            {% for order in orders %}
                 <article class="order-card status-{{ order.status }}">
                     <div class="order-card__head">
                         <div class="order-card__id">
@@ -156,45 +156,6 @@
         </div>
     </div>
 
-    <!-- Пагинация -->
-    {% if page_obj.paginator.num_pages > 1 %}
-        <div class="legal-block pagination-block">
-            <div class="pagination">
-                {% if page_obj.has_previous %}
-                    <a href="?page=1"
-                       class="page-link first-page">
-                        <i class="fas fa-angle-double-left"></i>
-                    </a>
-                    <a href="?page={{ page_obj.previous_page_number }}"
-                       class="page-link">
-                        <i class="fas fa-angle-left"></i>
-                    </a>
-                {% endif %}
-
-                {% for num in page_obj.paginator.page_range %}
-                    {% if page_obj.number == num %}
-                        <span class="page-link current-page">{{ num }}</span>
-                    {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
-                        <a href="?page={{ num }}"
-                           class="page-link">
-                            {{ num }}
-                        </a>
-                    {% endif %}
-                {% endfor %}
-
-                {% if page_obj.has_next %}
-                    <a href="?page={{ page_obj.next_page_number }}"
-                       class="page-link">
-                        <i class="fas fa-angle-right"></i>
-                    </a>
-                    <a href="?page={{ page_obj.paginator.num_pages }}"
-                       class="page-link last-page">
-                        <i class="fas fa-angle-double-right"></i>
-                    </a>
-                {% endif %}
-            </div>
-        </div>
-    {% endif %}
 </div>
 {% endblock %}
 

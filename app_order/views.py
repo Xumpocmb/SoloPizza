@@ -345,9 +345,7 @@ def order_list(request):
                     created_at__date=timezone.localdate(),
                 ).select_related("branch").order_by("-created_at")
 
-    paginator = Paginator(orders, 15)
-    page_number = request.GET.get("page")
-    page_obj = paginator.get_page(page_number)
+    orders_list = list(orders)
 
     breadcrumbs = [{"title": _("Главная"), "url": "/"}, {"title": _("Мои заказы"), "url": reverse("app_order:order_list")}]  # Текущая страница
 
@@ -362,7 +360,7 @@ def order_list(request):
             selected_branch = CafeBranch.objects.get(id=DEFAULT_BRANCH_ID)
 
     context = {
-        "page_obj": page_obj,
+        "orders": orders_list,
         "breadcrumbs": breadcrumbs,
         "selected_branch": selected_branch,
         "branches": branches,
