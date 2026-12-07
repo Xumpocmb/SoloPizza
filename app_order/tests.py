@@ -628,46 +628,61 @@ class CheckoutPaymentStatusTests(TestCase):
 
 
 class DashboardAccessTests(TestCase):
-    """Отдельный дашборд доступен только суперпользователю."""
+    """Страница дашборда убрана из URL; вьюха и шаблон остаются."""
 
-    def setUp(self):
-        self.url = reverse("app_order:dashboard")
+    def test_dashboard_url_is_removed(self):
+        from django.urls import NoReverseMatch
+
+        with self.assertRaises(NoReverseMatch):
+            reverse("app_order:dashboard")
+
+    def _render_view(self, user):
+        from django.contrib.messages.storage.fallback import FallbackStorage
+        from django.contrib.sessions.backends.db import SessionStore
+        from django.test import RequestFactory
+        from app_order.views import dashboard_view
+
+        request = RequestFactory().get("/")
+        request.user = user
+        request.session = SessionStore()
+        request._messages = FallbackStorage(request)
+        return dashboard_view(request)
 
     def test_anonymous_is_redirected_to_login(self):
-        response = self.client.get(self.url)
+        from django.contrib.auth.models import AnonymousUser
+
+        response = self._render_view(AnonymousUser())
 
         self.assertEqual(response.status_code, 302)
         self.assertIn("/user/login/", response["Location"])
 
     def test_staff_without_superuser_is_forbidden(self):
         staff = User.objects.create_user(username="staff", password="Sup3r-secret", is_staff=True)
-        self.client.force_login(staff)
 
-        response = self.client.get(self.url)
+        response = self._render_view(staff)
 
         self.assertEqual(response.status_code, 403)
 
     def test_superuser_sees_dashboard(self):
         admin = User.objects.create_superuser(username="admin", password="Sup3r-secret")
-        self.client.force_login(admin)
 
-        response = self.client.get(self.url)
+        response = self._render_view(admin)
 
         self.assertEqual(response.status_code, 200)
-        self.assertTemplateUsed(response, "app_order/dashboard.html")
-        self.assertContains(response, "Когда покупают")
-        self.assertContains(response, "Как получают")
-        self.assertContains(response, "Чем платят")
-        self.assertContains(response, "Откуда заказы")
-        self.assertContains(response, "Средний чек по дням недели")
-        self.assertContains(response, "Выручка по товарам")
-        self.assertContains(response, "Добавки и соусы")
-        self.assertContains(response, "Товары")
-        self.assertContains(response, "Категории")
-        self.assertContains(response, 'id="deliveryChart"')
-        self.assertContains(response, 'id="weekdayCheckChart"')
-        self.assertContains(response, 'id="productsRevenueChart"')
-        self.assertNotContains(response, "fa-ruble-sign")
+        content = response.content.decode()
+        self.assertIn("Когда покупают", content)
+        self.assertIn("Как получают", content)
+        self.assertIn("Чем платят", content)
+        self.assertIn("Откуда заказы", content)
+        self.assertIn("Средний чек по дням недели", content)
+        self.assertIn("Выручка по товарам", content)
+        self.assertIn("Добавки и соусы", content)
+        self.assertIn("Товары", content)
+        self.assertIn("Категории", content)
+        self.assertIn('id="deliveryChart"', content)
+        self.assertIn('id="weekdayCheckChart"', content)
+        self.assertIn('id="productsRevenueChart"', content)
+        self.assertNotIn("fa-ruble-sign", content)
 
 
 class EmployeeAccessTests(TestCase):
@@ -675,7 +690,6 @@ class EmployeeAccessTests(TestCase):
 
     @classmethod
     def setUpTestData(cls):
-        cls.dashboard_url = reverse("app_order:dashboard")
         cls.statistics_url = reverse("app_order:order_statistics")
         cls.detail_url = reverse("app_order:detail_statistics", args=[timezone.localdate().isoformat()])
         cls.reports_url = reverse("app_order:reports")
@@ -703,9 +717,9 @@ class EmployeeAccessTests(TestCase):
         )
 
     def test_smm_sees_dashboard_only(self):
-        self.login("smm", "СММ")
+        smm = self.login("smm", "СММ")
 
-        self.assertEqual(self.client.get(self.dashboard_url).status_code, 200)
+        self.assertTrue(smm.has_perm("app_order.can_view_dashboard"))
         self.assertEqual(self.client.get(self.statistics_url).status_code, 403)
         self.assertEqual(self.client.get(self.detail_url).status_code, 403)
         self.assertEqual(self.client.get(self.reports_url).status_code, 302)
@@ -713,9 +727,9 @@ class EmployeeAccessTests(TestCase):
         self.assertEqual(self.client.post(self.send_order_url).status_code, 403)
 
     def test_accountant_sees_statistics_and_reports_but_not_dashboard(self):
-        self.login("accountant", "Бухгалтер")
+        accountant = self.login("accountant", "Бухгалтер")
 
-        self.assertEqual(self.client.get(self.dashboard_url).status_code, 403)
+        self.assertFalse(accountant.has_perm("app_order.can_view_dashboard"))
         self.assertEqual(self.client.get(self.statistics_url).status_code, 200)
         self.assertEqual(self.client.get(self.detail_url).status_code, 200)
         self.assertEqual(self.client.get(self.reports_url).status_code, 200)
@@ -735,24 +749,23 @@ class EmployeeAccessTests(TestCase):
     def test_superuser_keeps_full_access(self):
         self.login("admin", is_superuser=True, is_staff=True)
 
-        self.assertEqual(self.client.get(self.dashboard_url).status_code, 200)
         self.assertEqual(self.client.get(self.statistics_url).status_code, 200)
         self.assertEqual(self.client.get(self.reports_url).status_code, 200)
 
     def test_menu_links_follow_permissions(self):
-        self.login("smm", "СММ")
-        response = self.client.get(self.dashboard_url)
+        CafeBranch.objects.create(id=1, name="Центральный", address="ул. Ленина, 1", check_digit=1)
+        self.login("smm", "СММ", is_staff=True)
+        response = self.client.get(reverse("app_order:order_list"))
 
-        self.assertContains(response, f'href="{self.dashboard_url}"')
-        self.assertNotContains(response, f'href="{self.statistics_url}"')
-        self.assertNotContains(response, f'href="{self.reports_url}"')
+        self.assertNotContains(response, "Дашборд")
+        self.assertNotContains(response, self.statistics_url)
 
         self.login("accountant", "Бухгалтер")
         response = self.client.get(self.reports_url)
 
-        self.assertNotContains(response, f'href="{self.dashboard_url}"')
-        self.assertContains(response, f'href="{self.statistics_url}"')
-        self.assertContains(response, f'href="{self.reports_url}"')
+        self.assertNotContains(response, "Дашборд")
+        self.assertContains(response, self.statistics_url)
+        self.assertContains(response, self.reports_url)
 
 
 class DashboardDataTests(TestCase):
