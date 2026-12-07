@@ -62,71 +62,6 @@
             color: #fff;
         }
 
-        .dashboard-summary {
-            display: grid;
-            grid-template-columns: repeat(3, minmax(0, 1fr));
-            gap: 16px;
-            margin-bottom: 20px;
-        }
-
-        .dashboard-stat {
-            padding: 18px 20px;
-            background-color: var(--bg-color);
-            border: 1px solid var(--divider-color);
-            border-radius: 12px;
-        }
-
-        .dashboard-stat__label {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            margin-bottom: 8px;
-            color: var(--text-muted);
-            font-size: 0.9rem;
-            font-weight: 600;
-        }
-
-        .dashboard-stat__value {
-            color: var(--text-color);
-            font-size: 1.9rem;
-            font-weight: 700;
-            line-height: 1.15;
-        }
-
-        .dashboard-stat__value small {
-            font-size: 0.95rem;
-            font-weight: 600;
-            color: var(--text-muted);
-        }
-
-        .dashboard-stat__hint {
-            margin-top: 6px;
-            color: var(--text-muted);
-            font-size: 0.82rem;
-        }
-
-        .dashboard-summary--secondary {
-            margin-top: -8px;
-        }
-
-        .dashboard-delta {
-            display: inline-flex;
-            align-items: center;
-            gap: 4px;
-            margin-top: 8px;
-            color: var(--text-muted);
-            font-size: 0.82rem;
-            font-weight: 600;
-        }
-
-        .dashboard-delta--up {
-            color: #0a9b59;
-        }
-
-        .dashboard-delta--down {
-            color: #d64545;
-        }
-
         .dashboard-card {
             margin-bottom: 20px;
             padding: 22px;
@@ -198,10 +133,6 @@
         }
 
         @media screen and (max-width: 900px) {
-            .dashboard-summary {
-                grid-template-columns: 1fr;
-            }
-
             .dashboard-grid,
             .dashboard-grid--three {
                 grid-template-columns: 1fr;
@@ -268,111 +199,11 @@
             </nav>
         </div>
 
-        <div class="dashboard-summary">
-            <div class="dashboard-stat">
-                <div class="dashboard-stat__label">
-                    <span class="nbrb-icon" aria-hidden="true">BYN</span>
-                    Выручка
-                </div>
-                <div class="dashboard-stat__value">
-                    {{ dashboard.summary.revenue|floatformat:2 }} <small>руб.</small>
-                </div>
-                {% with change=dashboard.comparison.revenue %}
-                    {% if change %}
-                        <div class="dashboard-delta dashboard-delta--{{ change.direction }}">
-                            {% if change.direction == 'up' %}▲{% else %}▼{% endif %} {{ change.percent }}% к прошлому периоду
-                        </div>
-                    {% else %}
-                        <div class="dashboard-delta">нет заказов в прошлом периоде</div>
-                    {% endif %}
-                {% endwith %}
-            </div>
-            <div class="dashboard-stat">
-                <div class="dashboard-stat__label">
-                    <i class="fas fa-receipt" aria-hidden="true"></i>
-                    Заказы
-                </div>
-                <div class="dashboard-stat__value">{{ dashboard.summary.orders }}</div>
-                {% with change=dashboard.comparison.orders %}
-                    {% if change %}
-                        <div class="dashboard-delta dashboard-delta--{{ change.direction }}">
-                            {% if change.direction == 'up' %}▲{% else %}▼{% endif %} {{ change.percent }}% к прошлому периоду
-                        </div>
-                    {% else %}
-                        <div class="dashboard-delta">нет заказов в прошлом периоде</div>
-                    {% endif %}
-                {% endwith %}
-            </div>
-            <div class="dashboard-stat">
-                <div class="dashboard-stat__label">
-                    <i class="fas fa-chart-line" aria-hidden="true"></i>
-                    Средний чек
-                </div>
-                <div class="dashboard-stat__value">
-                    {{ dashboard.summary.average_check|floatformat:2 }} <small>руб.</small>
-                </div>
-                {% with change=dashboard.comparison.average_check %}
-                    {% if change %}
-                        <div class="dashboard-delta dashboard-delta--{{ change.direction }}">
-                            {% if change.direction == 'up' %}▲{% else %}▼{% endif %} {{ change.percent }}% к прошлому периоду
-                        </div>
-                    {% else %}
-                        <div class="dashboard-delta">нет заказов в прошлом периоде</div>
-                    {% endif %}
-                {% endwith %}
-            </div>
-        </div>
-
-        <div class="dashboard-summary dashboard-summary--secondary">
-            <div class="dashboard-stat">
-                <div class="dashboard-stat__label">
-                    <i class="fas fa-users" aria-hidden="true"></i>
-                    Клиенты
-                </div>
-                <div class="dashboard-stat__value">{{ dashboard.customers.unique }}</div>
-                <div class="dashboard-stat__hint">
-                    {{ dashboard.customers.orders_per_customer }} заказа на клиента за период
-                </div>
-            </div>
-            <div class="dashboard-stat">
-                <div class="dashboard-stat__label">
-                    <i class="fas fa-rotate-right" aria-hidden="true"></i>
-                    Повторные заказы
-                </div>
-                <div class="dashboard-stat__value">{{ dashboard.customers.repeat_share }}%</div>
-                <div class="dashboard-stat__hint">
-                    Доля заказов от клиентов, заказавших 2+ раза за период
-                </div>
-            </div>
-            <div class="dashboard-stat">
-                <div class="dashboard-stat__label">
-                    <i class="fas fa-tags" aria-hidden="true"></i>
-                    Скидки
-                </div>
-                <div class="dashboard-stat__value">
-                    {{ dashboard.discounts.amount|floatformat:2 }} <small>руб.</small>
-                </div>
-                <div class="dashboard-stat__hint">
-                    {{ dashboard.discounts.share }}% заказов со скидкой
-                </div>
-            </div>
-        </div>
-
         {% if not dashboard.summary.orders %}
             <div class="dashboard-empty">
                 За выбранный период оплаченных заказов нет — графики появятся, когда появятся данные.
             </div>
         {% endif %}
-
-        <section class="dashboard-card" aria-labelledby="revenue-title">
-            <h2 id="revenue-title">Выручка и заказы</h2>
-            <p class="dashboard-card__hint">
-                Наложенная диаграмма областей. Выручка и средний чек — по левой оси, количество заказов — по правой.
-            </p>
-            <div class="dashboard-chart">
-                <canvas id="revenueChart" aria-label="Выручка, заказы и средний чек по дням" role="img"></canvas>
-            </div>
-        </section>
 
         <section class="dashboard-card" aria-labelledby="purchases-title">
             <h2 id="purchases-title">Когда покупают</h2>
@@ -537,90 +368,6 @@
                         ctx.restore();
                     }
                 };
-            }
-
-            var revenueCanvas = document.getElementById("revenueChart");
-            if (revenueCanvas) {
-                chartInstances.push(new Chart(revenueCanvas, {
-                    type: "line",
-                    data: {
-                        labels: data.revenue.labels,
-                        datasets: [
-                            {
-                                label: "Выручка",
-                                data: data.revenue.revenue,
-                                borderColor: accentColor,
-                                backgroundColor: "rgba(7, 155, 89, 0.22)",
-                                fill: true,
-                                tension: 0.35,
-                                pointRadius: 2,
-                                pointHoverRadius: 4,
-                                yAxisID: "y"
-                            },
-                            {
-                                label: "Средний чек",
-                                data: data.revenue.average_check,
-                                borderColor: "#3b82f6",
-                                backgroundColor: "rgba(59, 130, 246, 0.12)",
-                                borderDash: [6, 4],
-                                fill: false,
-                                tension: 0.35,
-                                pointRadius: 2,
-                                pointHoverRadius: 4,
-                                yAxisID: "y"
-                            },
-                            {
-                                label: "Заказы",
-                                data: data.revenue.orders,
-                                borderColor: "#f59e0b",
-                                backgroundColor: "rgba(245, 158, 11, 0.18)",
-                                fill: true,
-                                tension: 0.35,
-                                pointRadius: 2,
-                                pointHoverRadius: 4,
-                                yAxisID: "y1"
-                            }
-                        ]
-                    },
-                    options: {
-                        responsive: true,
-                        maintainAspectRatio: false,
-                        interaction: { mode: "index", intersect: false },
-                        plugins: {
-                            legend: { position: "bottom" },
-                            tooltip: {
-                                callbacks: {
-                                    label: function (context) {
-                                        if (context.dataset.yAxisID === "y1") {
-                                            return context.dataset.label + ": " + context.parsed.y;
-                                        }
-                                        return context.dataset.label + ": " + money(context.parsed.y);
-                                    }
-                                }
-                            }
-                        },
-                        scales: {
-                            x: {
-                                grid: { color: gridColor },
-                                ticks: { maxRotation: 0, autoSkip: true, maxTicksLimit: 10 }
-                            },
-                            y: {
-                                position: "left",
-                                beginAtZero: true,
-                                grid: { color: gridColor },
-                                title: { display: true, text: "Сумма, руб." }
-                            },
-                            y1: {
-                                position: "right",
-                                beginAtZero: true,
-                                grid: { drawOnChartArea: false },
-                                title: { display: true, text: "Заказы" },
-                                ticks: { precision: 0 }
-                            }
-                        }
-                    },
-                    plugins: [emptyStatePlugin("Нет данных за период")]
-                }));
             }
 
             var purchasesCanvas = document.getElementById("purchasesChart");

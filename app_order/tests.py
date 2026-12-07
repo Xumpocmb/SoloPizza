@@ -655,7 +655,6 @@ class DashboardAccessTests(TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertTemplateUsed(response, "app_order/dashboard.html")
-        self.assertContains(response, "Выручка и заказы")
         self.assertContains(response, "Когда покупают")
         self.assertContains(response, "Как получают")
         self.assertContains(response, "Чем платят")
@@ -668,8 +667,6 @@ class DashboardAccessTests(TestCase):
         self.assertContains(response, 'id="deliveryChart"')
         self.assertContains(response, 'id="weekdayCheckChart"')
         self.assertContains(response, 'id="productsRevenueChart"')
-        # Символ белорусского рубля берётся из подключённого шрифта nbrb.
-        self.assertContains(response, "nbrb-icon")
         self.assertNotContains(response, "fa-ruble-sign")
 
 
