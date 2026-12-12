@@ -133,6 +133,31 @@ class CatalogUnifiedLayoutTests(TestCase):
             "app_catalog/item_detail.html",
         )
 
+    def test_item_page_description_is_under_image_inside_card(self):
+        self.product.description = "Соус, сыр, помидоры, орегано."
+        self.product.save(update_fields=["description"])
+
+        response = self.client.get(reverse("app_catalog:item_detail", args=[self.product.slug]))
+        html = response.content.decode()
+
+        image_start = html.find('<div class="item-image">')
+        img_pos = html.find("<img", image_start)
+        description_pos = html.find('<p class="item-description">', image_start)
+        description_end = html.find("</p>", description_pos)
+        info_pos = html.find('<div class="item-info">', image_start)
+
+        self.assertNotEqual(image_start, -1)
+        self.assertNotEqual(img_pos, -1)
+        self.assertNotEqual(description_pos, -1)
+        self.assertNotEqual(info_pos, -1)
+        self.assertLess(img_pos, description_pos)
+        self.assertLess(description_pos, info_pos)
+        self.assertIn(self.product.description, html[description_pos:description_end])
+
+        lead_start = html.find('<p class="legal-lead">')
+        lead_end = html.find("</p>", lead_start)
+        self.assertNotIn(self.product.description, html[lead_start:lead_end])
+
 
 
 class CatalogCoverageTests(TestCase):

@@ -47,9 +47,7 @@
 {% block header_meta %}<p class="legal-header__meta">{% trans "Закажите с доставкой от Solo Pizza" %}</p>{% endblock %}
 
 {% block lead %}
-<p class="legal-lead">
-    {% if item.description %}{{ item.description }}{% else %}{% trans "Описание товара скоро появится." %}{% endif %}
-</p>
+<p class="legal-lead"></p>
 {% endblock %}
 
 {% block content %}
@@ -63,7 +61,14 @@
                 {% else %}
                     <img src="{% static 'img/No-Image-Placeholder.svg' %}" alt="{{ item.name }}" class="item-image-border">
                 {% endif %}
+                <p class="item-description">
+                    {% if item.description %}{{ item.description }}{% else %}{% trans "Описание товара скоро появится." %}{% endif %}
+                </p>
             </div>
+            {% else %}
+            <p class="item-description">
+                {% if item.description %}{{ item.description }}{% else %}{% trans "Описание товара скоро появится." %}{% endif %}
+            </p>
             {% endif %}
 
             <div class="item-info">

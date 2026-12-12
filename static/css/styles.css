@@ -12885,3 +12885,25 @@ body.params-modal-active {
         grid-template-columns: 1fr;
     }
 }
+
+
+/* Описание товара — под фото внутри карточки */
+:where(.s-legal.s-item) .item-image {
+    flex-direction: column;
+    gap: 12px;
+}
+
+:where(.s-legal.s-item) .item-description {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: 0.95rem;
+    line-height: 1.6;
+}
+
+:where(.s-legal.s-item) .item-image .item-description {
+    width: 100%;
+}
+
+:where(.s-legal.s-item) .legal-lead {
+    display: none;
+}
